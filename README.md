@@ -1,68 +1,175 @@
-# 北方訊號 — Electron 桌面播放器
+# 北方訊號｜朝鮮 IPTV 播放器
 
-多視圖 Electron app：直播畫面、擷取檔案、偏好設定分開呈現，不再是單一長頁。主畫面把頻道切換、HLS 播放與來源備援收在一個監看工作區；截圖資料夾及錄影資料夾由原生資料夾選擇器管理。Windows 版使用無原生標題列視窗：上方整合拖曳區與最小化／最大化／關閉按鈕，偏好設定收在左下角齒輪。
+![北方訊號訊號星徽](renderer/assets/northsignal-logo.svg)
 
-視覺採黑色搪瓷儀表台、黃銅刻度與紅色播出燈；訊號星章、斜切面板與待機畫面的放射印刷紋理，借用工業廣播設備及勞動海報的視覺語彙。
+以 Electron 打包的 Windows 桌面播放器，提供朝鮮中央電視台、龍南山電視台、萬壽山電視台與體育電視台的 HLS 直播接收、頻道切換、PNG 截圖和 WebM 錄影。播放器採多視圖工作區，將即時收看、擷取檔案與偏好設定分開呈現；截圖和錄影的儲存位置可在介面內管理。
 
-## 在 Windows 執行
+介面以黑色搪瓷、黃銅刻度與訊號紅為主。訊號星徽以同一份透明 SVG 用於側欄、整合式標題列與待機畫面，維持產品識別一致。
 
-需要 Node.js 與 npm。
+> **目前版本：** `0.4.0`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
+
+## 目錄
+
+- [功能](#功能)
+- [預設頻道與來源](#預設頻道與來源)
+- [快捷鍵](#快捷鍵)
+- [開發環境](#開發環境)
+- [建置 Windows 版本](#建置-windows-版本)
+- [儲存位置與設定](#儲存位置與設定)
+- [播放與擷取原理](#播放與擷取原理)
+- [安全性設計](#安全性設計)
+- [專案結構](#專案結構)
+- [驗證與測試](#驗證與測試)
+- [已知限制與疑難排解](#已知限制與疑難排解)
+- [設計與授權](#設計與授權)
+
+## 功能
+
+- **四個預設頻道**：朝鮮中央電視台、龍南山電視台、萬壽山電視台、體育電視台；可從頻道卡或上一台／下一台控制切換。
+- **HLS 播放與來源選擇**：每台可用來源列於訊號面板；可手動切換來源，也可啟用自動備援切換。
+- **PNG 截圖**：擷取目前播放器畫格，一鍵存入指定資料夾。
+- **WebM 錄影**：錄製播放器媒體畫面；資料分段寫入磁碟，避免長時間錄影將完整影片留在記憶體中。
+- **擷取檔案庫**：搜尋、篩選截圖與錄影，並以系統預設程式開啟檔案或在檔案總管中顯示位置。
+- **本機偏好設定**：管理截圖／錄影資料夾、切換自動備援、記住上次選取頻道。
+- **桌面視窗控制**：無原生標題列的介面整合拖曳、最小化、最大化／還原與關閉；系統偏好設定位於左下角齒輪。
+
+## 預設頻道與來源
+
+來源清單集中於 [`src/shared/channels.json`](src/shared/channels.json)，同一份資料提供介面頻道卡與主程序串流代理的允許清單。
+
+| 頻道 | 播放來源 |
+| --- | --- |
+| 朝鮮中央電視台（KCTV） | `https://stream.intchoson.com/kctv/index.m3u8`、`https://stream.intchoson.com/kctv/main_stream.m3u8`、`https://live.koryocdn.org/kctv/index.m3u8`、`https://tv.intchoson.com/kctv/main_stream.m3u8` |
+| 龍南山電視台 | `https://live.koryocdn.org/ryongnamsan/index.m3u8` |
+| 萬壽山電視台 | `https://live.koryocdn.org/mansudae/index.m3u8` |
+| 體育電視台 | `https://live.koryocdn.org/sports/index.m3u8` |
+
+KCTV 第四個來源取自 iptv-org 紀錄；其主機與前三個來源不同。頻道資料標示的畫質是介面提示，不保證來源端目前實際輸出規格或可用性。
+
+### 來源參考
+
+- [iptv-org：KCTV issue #28116](https://github.com/iptv-org/iptv/issues/28116)
+- [iptv-org：龍南山電視台頻道資料](https://iptv-org.github.io/channels/kp/RyongnamsanTelevision)
+- [iptv-org：萬壽山電視台 issue #59417](https://github.com/iptv-org/iptv/issues/59417)
+- [iptv-org：體育電視台頻道資料](https://iptv-org.github.io/channels/kp/SportsTelevision)
+
+## 快捷鍵
+
+快捷鍵只在「即時收看」畫面生效；焦點位於輸入欄位時不攔截按鍵。
+
+| 按鍵 | 動作 |
+| --- | --- |
+| `Space` | 播放／暫停 |
+| `S` | 截圖 |
+| `R` | 開始／停止錄影 |
+
+## 開發環境
+
+目前正式建置與測試目標為 Windows x64。開發環境需安裝 Node.js 與 npm。
 
 ```powershell
-cd "C:\Users\Hsin\Documents\Codex\2026-12-10\new-chat\outputs\kctv-control-room"
-npm install
+git clone https://github.com/popuchoco/chosun-iptv-player.git
+cd chosun-iptv-player
+npm ci
 npm run check
 npm test
 npm start
 ```
 
-第一次啟動會把 hls.js 複製到 `renderer/vendor`，之後播放器 UI 與 HLS 播放程式都隨 app 本機打包。觀看直播仍需要網路。
+`npm start` 會先將本機相依的 hls.js 複製到 `renderer/vendor/`，再啟動 Electron。播放直播需要網路；介面與 HLS 播放程式本身不會從遠端載入執行碼。
 
-## 建置免安裝版
+## 建置 Windows 版本
+
+### 免安裝版
 
 ```powershell
 npm run build:portable
 ```
 
-Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面、hls.js 和相依套件一起包入，使用者不必另裝 Node.js。程式偏好設定留在該 Windows 使用者的 Electron user-data 目錄；擷取媒體寫入「偏好設定」指定的截圖／錄影資料夾。首次建置需要網路下載 npm 相依套件與 Electron runtime。
+產物位於 `release/North-Signal-0.4.0-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
 
-## 內建功能
+### 未封裝目錄（開發／檢查用）
 
-- 朝鮮中央、龍南山、萬壽山、體育電視台四個預設頻道；頻道卡、上一台／下一台可快速切換。
-- KCTV 有三個你提供的來源，另加 GitHub issue 記錄的 `tv.intchoson.com` 路徑作第四備援；支援自動輪替與手動指定來源。
-- 一鍵 PNG 截圖、WebM 錄影；錄影資料以分段方式直接寫入磁碟，不需把整段長影片留在記憶體。
-- 本機擷取檔案庫可搜尋、篩選，並用系統預設程式開啟或在檔案總管顯示。
-- 快捷鍵：`Space` 播放／暫停、`S` 截圖、`R` 開始／停止錄影。
-- Electron 主程序提供受限的同源 HLS 代理，會重寫清單中的子清單、字幕、金鑰及片段網址，讓 renderer 不直接跨來源抓取串流。
+```powershell
+npm run build:dir
+```
 
-## 來源與播放限制
+未封裝程式輸出至 `release/win-unpacked/`。首次建置需要 npm registry 與 Electron runtime 下載服務可連線。專案未設定程式碼簽章憑證，portable 執行檔不含數位簽章。
 
-- [KCTV issue #28116](https://github.com/iptv-org/iptv/issues/28116)；該紀錄的主串流網域為 `tv.intchoson.com`，與你提供的 `stream.intchoson.com` 不同。
-- [龍南山頻道資料](https://iptv-org.github.io/channels/kp/RyongnamsanTelevision)。
-- [萬壽山 issue #59417](https://github.com/iptv-org/iptv/issues/59417)。
-- [體育電視台頻道資料](https://iptv-org.github.io/channels/kp/SportsTelevision)：韓文名稱「체육텔레비죤」，頻道格式資料列為 1080i／576i；目前播放器串流採用提供的 Koryo CDN HLS 路徑。
-- HLS 由 hls.js 播放；受限代理僅接受內建來源清單中的 HTTPS 串流，遠端請求在 Electron 主程序中發出，不依賴串流伺服器提供 CORS 標頭。來源停播、網路不可達、串流格式不相容或清單參照其他未允許主機時，播放器仍會回報錯誤並嘗試下一個備援來源。
+## 儲存位置與設定
+
+首次啟動時，預設儲存目錄為：
+
+- 截圖：`%USERPROFILE%\Pictures\North Signal\Screenshots`
+- 錄影：`%USERPROFILE%\Videos\North Signal\Recordings`
+
+可由左下角齒輪進入偏好設定，再用資料夾選擇器更改路徑。應用程式設定保存在 Electron 的使用者資料目錄之 `settings.json`，包含資料夾路徑、自動備援狀態、上次頻道與最近擷取檔案索引。設定採版本化 schema；較舊設定會遷移，無法解析的 JSON 會先保留副本再重建預設值。
+
+頻道來源不是使用者偏好設定；若要新增或修改內建頻道，請更新 `src/shared/channels.json` 並執行驗證與測試。
+
+## 播放與擷取原理
+
+播放器使用本機封裝的 hls.js 解讀 HLS。Electron 主程序透過 `northsignal://app` 自訂 scheme 提供介面資產與同源 HLS 代理。代理會重寫播放清單內的子清單、片段、字幕和金鑰 URI，renderer 因此不需直接跨網域請求串流資源；代理只接受頻道目錄中的 HTTPS 播放入口及該來源允許目錄內的資源。
+
+截圖使用目前播放器影格輸出 PNG。錄影使用 Chromium `MediaRecorder` 擷取播放器媒體串流，分段傳給主程序並直接寫入 `.webm` 檔案；不錄製桌面或其他應用程式畫面。可用編碼器依 Electron／Chromium 執行環境而異。
+
+## 安全性設計
+
+- Renderer 停用 Node integration，啟用 `contextIsolation`、sandbox 與限制式 CSP。
+- Preload 只暴露播放器所需的窄介面，不暴露任意 IPC、檔案系統或通用命令執行能力。
+- IPC 檢查呼叫來源必須是本機 `northsignal://app`。
+- 串流代理只接受目錄列出的 HTTPS HLS 來源，並限制重導向及播放清單中的子資源路徑。
+- 擷取檔案使用獨佔檔名建立並限制資料大小；開啟檔案或顯示位置只允許已設定資料夾或已登錄的擷取項目。
 
 ## 專案結構
 
-- `main.cjs`：啟動入口；僅將 Electron 依賴注入主程序 bootstrap。
-- `src/main/`：視窗、IPC、app protocol、串流代理、偏好設定和檔案擷取服務，各自維持單一責任。
-- `src/shared/`：經 schema 驗證的頻道目錄；renderer 和主程序都從同一份資料取用。
-- `preload.cjs`：版本化的最小 context-bridge API，不直接暴露 Node 或任意 IPC。
-- `renderer/app.mjs`：畫面協調與播放流程；`renderer/modules/` 負責頻道卡、檔案庫與格式化。
-- `renderer/index.html`、`renderer/styles/`、`renderer/assets/`：模組化樣式與透明訊號星徽 SVG，供側欄、標題區和待機牌共用。
-- `test/`：使用 Node 原生測試工具驗證目錄、設定遷移、擷取、protocol、IPC 邊界及 HLS 代理。
-- `DESIGN.md`、`docs/ARCHITECTURE.md`：產品設計契約和模組維護說明。
+```text
+main.cjs                         Electron 啟動入口
+preload.cjs                      版本化 contextBridge API
+src/
+  main/
+    bootstrap.cjs                主程序組裝與生命週期
+    create-main-window.cjs       無標題列主視窗
+    register-ipc-handlers.cjs    IPC 路由與來源檢查
+    app-protocol.cjs             northsignal://app 靜態資產服務
+    stream-proxy.cjs             HTTPS HLS 代理與 URI 重寫
+    preferences-store.cjs        設定 schema、遷移與原子儲存
+    capture-service.cjs          截圖、錄影及檔案庫
+  shared/
+    channels.json                內建頻道與來源資料
+    channel-catalog.cjs          頻道目錄 schema 驗證
+renderer/
+  app.mjs                        畫面狀態、播放流程與 IPC 協調
+  modules/                       頻道卡、檔案庫與格式化工具
+  styles/                        基礎、主題、視窗、可及性與閱讀性樣式
+  assets/northsignal-logo.svg    共用訊號星徽
+test/                            Node.js 原生測試
+docs/ARCHITECTURE.md             架構與設計 QA 紀錄
+DESIGN.md                        產品視覺與介面契約
+```
 
-主程序以 `northsignal://app` 私有安全 protocol 提供本機 app 資產及同源 HLS 代理；代理只轉送明確列出的 HTTPS 播放來源及其同目錄資源，renderer 使用 `contextIsolation`、sandbox、停用 Node integration 與 restrictive CSP。播放器使用遠端串流資料，但不載入遠端程式碼。
+## 驗證與測試
 
-## 驗證與發佈
+```powershell
+npm run check
+npm run validate:catalog
+npm test
+```
 
-- `npm run check`：檢查主程序、preload、renderer modules、腳本和測試的 JavaScript 語法，並驗證 4 個頻道記錄。
-- `npm test`：執行離線單元／整合測試；測試使用暫存目錄，不會連接 IPTV。
-- `npm run build:portable`：打包 Windows x64 免安裝版。
-- 發佈前請確認版本同步於 `package.json`、介面版號與串流代理 User-Agent；同步更新 `package-lock.json`，並附上測試結果及第三方授權。
+- `npm run check`：檢查 JavaScript 語法及四組頻道資料。
+- `npm run validate:catalog`：單獨驗證頻道 schema 與來源格式。
+- `npm test`：使用 Node.js 內建測試工具執行離線測試，涵蓋目錄、設定遷移、截圖／錄影寫入、資產 protocol、IPC 信任來源和 HLS URI 重寫；不需連線至 IPTV。
 
-## 設計檢查
+## 已知限制與疑難排解
 
-實作保留 `DESIGN.md` 定義的工業廣播控制台個性，而不是套入通用 dashboard 範本。檢查依 UI/UX Pro Max 的層級與互動模式、TypeUI Fundamentals 的可讀性／鍵盤／焦點準則，以及 Avoid AI Design 的樣板化特徵掃描執行；細項和目前結果記錄在 `docs/ARCHITECTURE.md`。
+- **沒有訊號／持續緩衝：** IPTV/CDN 可能暫時中斷、網路無法連到來源或串流格式改變。可在來源面板手動改源、重新連線，或確認自動備援已啟用。播放器不保證第三方來源持續可用。
+- **備援來源也無法播放：** 代理只允許已登錄來源與其允許路徑。如果播放清單轉向目錄外的第三方主機或路徑，該資源會被拒絕；新增來源前應檢查內容並更新安全允許清單，不要直接放寬為任意 URL。
+- **無法截圖：** 必須先有已解碼的播放畫面；來源不可用時沒有畫格可擷取。檔案會寫入偏好設定中目前指定的資料夾。
+- **無法錄影：** 先播放並等待畫面載入；確認可用磁碟空間與錄影資料夾寫入權限。若 Electron／Chromium 環境不支援 `MediaRecorder`，錄影功能將回報不支援。
+- **檔案庫找不到檔案：** 檔案庫顯示最近登錄且仍存在的檔案；搬移或刪除檔案後，可重新整理檔案庫或確認檔案位置。
+
+## 設計與授權
+
+介面以 [`DESIGN.md`](DESIGN.md) 為視覺契約，並依 UI/UX Pro Max、TypeUI Fundamentals、Avoid AI Design 準則檢視層級、可讀性、鍵盤操作與設計一致性；檢查記錄見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+
+專案 `package.json` 目前標示為 `UNLICENSED`，尚未附上專案本身的開源授權。隨附 hls.js 授權與第三方資訊見 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
