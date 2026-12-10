@@ -184,6 +184,7 @@ export function createRecordingController({
     isStarting: () => starting,
     isFinalizing: () => finalizing,
     isRecording: () => recorder?.state === 'recording',
-    isBusy: () => starting || finalizing
+    isBusy: () => starting || finalizing,
+    isPlaybackChangeBlocked: () => starting || finalizing || recorder?.state === 'recording'
   });
 }

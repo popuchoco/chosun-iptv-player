@@ -61,12 +61,14 @@ test('recording controller prevents overlapping starts and finishes one session'
   const fixture = await createFixture({ startRecording: () => new Promise(resolve => { resolveSession = resolve; }) });
   const firstStart = fixture.controller.start();
   assert.equal(fixture.controller.isStarting(), true);
+  assert.equal(fixture.controller.isPlaybackChangeBlocked(), true);
   assert.equal(await fixture.controller.start(), false);
   assert.equal(fixture.calls.starts, 1);
 
   resolveSession({ id: 'only-session' });
   assert.equal(await firstStart, true);
   assert.equal(fixture.controller.isRecording(), true);
+  assert.equal(fixture.controller.isPlaybackChangeBlocked(), true);
   assert.equal(FakeMediaRecorder.instances.length, 1);
 
   const idle = new Promise(resolve => {
@@ -79,11 +81,13 @@ test('recording controller prevents overlapping starts and finishes one session'
   });
   assert.equal(fixture.controller.stop(), true);
   assert.equal(fixture.controller.isBusy(), true);
+  assert.equal(fixture.controller.isPlaybackChangeBlocked(), true);
   await idle;
   assert.equal(fixture.calls.finishes, 1);
   assert.equal(fixture.calls.aborts, 0);
   assert.equal(fixture.getTrackStops(), 1);
   assert.equal(fixture.controller.isRecording(), false);
+  assert.equal(fixture.controller.isPlaybackChangeBlocked(), false);
 });
 
 test('recording controller aborts failed MediaRecorder startup and can retry cleanly', async () => {
@@ -94,6 +98,7 @@ test('recording controller aborts failed MediaRecorder startup and can retry cle
   assert.equal(fixture.getTrackStops(), 1);
   assert.equal(fixture.controller.isBusy(), false);
   assert.equal(fixture.controller.isRecording(), false);
+  assert.equal(fixture.controller.isPlaybackChangeBlocked(), false);
 
   FakeMediaRecorder.shouldThrowOnStart = false;
   assert.equal(await fixture.controller.start(), true);

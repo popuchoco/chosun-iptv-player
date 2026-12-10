@@ -231,9 +231,17 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
 
   function startPlayback() { return playbackController.start(); }
 
+  function retryPlayback() {
+    if (recordingController.isPlaybackChangeBlocked()) {
+      showToast('請先停止或完成錄影，再重新載入來源。', true);
+      return;
+    }
+    playbackController.retry();
+  }
+
   function selectChannel(channelId) {
-    if (!channels[channelId] || recordingController.isBusy() || recordingController.isRecording()) {
-      if (recordingController.isBusy() || recordingController.isRecording()) showToast('請先停止或完成錄影，再切換頻道。', true);
+    if (!channels[channelId] || recordingController.isPlaybackChangeBlocked()) {
+      if (recordingController.isPlaybackChangeBlocked()) showToast('請先停止或完成錄影，再切換頻道。', true);
       return;
     }
     activeChannel = channelId;
@@ -249,7 +257,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
   }
 
   function selectSource(index) {
-    if (recordingController.isBusy() || recordingController.isRecording()) {
+    if (recordingController.isPlaybackChangeBlocked()) {
       renderSourceList();
       showToast('請先停止錄影，再切換串流來源。', true);
       return;
@@ -307,7 +315,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
 
   function setView(name) {
     if (!$('#view-' + name)) return;
-    if ((recordingController.isBusy() || recordingController.isRecording()) && name !== 'live') {
+    if (recordingController.isPlaybackChangeBlocked() && name !== 'live') {
       showToast('先停止錄影，再離開即時收看。', true);
       return;
     }
@@ -361,7 +369,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
   }
 
   async function chooseDirectory(kind) {
-    if (recordingController.isBusy() || recordingController.isRecording()) {
+    if (recordingController.isPlaybackChangeBlocked()) {
       showToast('請先停止錄影，再更改錄影資料夾。', true);
       return;
     }
@@ -417,8 +425,8 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
     });
     $('#startButton').addEventListener('click', startPlayback);
     $('#playButton').addEventListener('click', () => video.paused ? startPlayback() : video.pause());
-    $('#retryButton').addEventListener('click', () => playbackController.retry());
-    $('#reloadSource').addEventListener('click', () => playbackController.retry());
+    $('#retryButton').addEventListener('click', retryPlayback);
+    $('#reloadSource').addEventListener('click', retryPlayback);
     $('#autoFailover').addEventListener('change', event => toggleFailover(event.target.checked));
     $('#settingsFailover').addEventListener('change', event => toggleFailover(event.target.checked));
     $('#screenshotButton').addEventListener('click', takeScreenshot);
@@ -501,7 +509,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
   }
 
   function moveChannel(delta) {
-    if (recordingController.isBusy() || recordingController.isRecording()) {
+    if (recordingController.isPlaybackChangeBlocked()) {
       showToast('錄影期間無法切換頻道。', true);
       return;
     }
