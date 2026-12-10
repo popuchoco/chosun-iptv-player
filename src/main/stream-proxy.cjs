@@ -4,6 +4,7 @@ const { randomUUID } = require('node:crypto');
 const MAX_PLAYLIST_BYTES = 2 * 1024 * 1024;
 const SESSION_IDLE_MS = 6 * 60 * 60 * 1000;
 const CLOSING_SESSION_MS = 2 * 60 * 1000;
+const MAX_STREAM_SESSIONS = 64;
 const MAX_REDIRECTS = 5;
 
 function normalizeUrl(value) {
@@ -126,18 +127,55 @@ function selectedResponseHeaders(upstreamHeaders, { cors = true } = {}) {
 }
 
 function nodeResponseBody(response) {
+  let controllerRef = null;
+  let settled = false;
+
+  const detachData = () => response.off('data', onData);
+  const settle = (error = null) => {
+    if (settled) return;
+    settled = true;
+    detachData();
+    try {
+      if (error) controllerRef.error(error);
+      else controllerRef.close();
+    } catch { /* The consumer may have canceled between an event and this callback. */ }
+  };
+  const onData = chunk => {
+    if (settled) return;
+    try {
+      controllerRef.enqueue(new Uint8Array(chunk));
+      if (controllerRef.desiredSize !== null && controllerRef.desiredSize <= 0) response.pause();
+    } catch (error) {
+      settle(error);
+      response.destroy();
+    }
+  };
+  const onEnd = () => settle();
+  const onError = error => settle(error);
+  const onAborted = () => settle(new Error('串流連線中斷。'));
+  const onClose = () => {
+    if (response.complete === false && !settled) onAborted();
+    response.off('aborted', onAborted);
+    response.off('close', onClose);
+    response.off('end', onEnd);
+  };
+
   return new ReadableStream({
     start(controller) {
-      response.on('data', chunk => {
-        controller.enqueue(new Uint8Array(chunk));
-        if (controller.desiredSize !== null && controller.desiredSize <= 0) response.pause();
-      });
-      response.once('end', () => controller.close());
-      response.once('error', error => controller.error(error));
-      response.once('aborted', () => controller.error(new Error('串流連線中斷。')));
+      controllerRef = controller;
+      response.on('data', onData);
+      response.once('end', onEnd);
+      response.on('error', onError);
+      response.once('aborted', onAborted);
+      response.once('close', onClose);
     },
-    pull() { response.resume(); },
-    cancel() { response.destroy(); }
+    pull() { if (!settled) response.resume(); },
+    cancel() {
+      if (settled) return;
+      settled = true;
+      detachData();
+      response.destroy();
+    }
   });
 }
 
@@ -166,6 +204,11 @@ function createStreamProxy({ appOrigin, allowedSources }) {
     pruneSessions();
     const url = normalizeUrl(source).href;
     if (!sourceSet.has(url)) throw new Error('此串流來源未列入播放器允許清單。');
+    while (sessions.size >= MAX_STREAM_SESSIONS) {
+      const oldestId = sessions.keys().next().value;
+      if (oldestId === undefined) break;
+      sessions.delete(oldestId);
+    }
     const id = randomUUID();
     sessions.set(id, { root: sourceRoots.get(url), closed: false, expiresAt: Date.now() + SESSION_IDLE_MS });
     return { id, url: createProxyUrl(appOrigin, id, url) };
@@ -235,4 +278,4 @@ function createStreamProxy({ appOrigin, allowedSources }) {
   return Object.freeze({ open, close, handle, rewriteHlsManifest });
 }
 
-module.exports = { createStreamProxy, isAllowedUrl, rewriteHlsManifest };
+module.exports = { createStreamProxy, isAllowedUrl, rewriteHlsManifest, nodeResponseBody, MAX_STREAM_SESSIONS };

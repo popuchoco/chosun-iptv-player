@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createStreamProxy, isAllowedUrl, rewriteHlsManifest } = require('../src/main/stream-proxy.cjs');
+const { PassThrough } = require('node:stream');
+const { createStreamProxy, isAllowedUrl, rewriteHlsManifest, nodeResponseBody, MAX_STREAM_SESSIONS } = require('../src/main/stream-proxy.cjs');
 
 const source = 'https://live.koryocdn.org/ryongnamsan/index.m3u8';
 const appOrigin = 'northsignal://app';
@@ -43,6 +44,38 @@ test('opens only explicitly listed stream entry points', () => {
   assert.match(sports.url, /^northsignal:\/\/app\/__stream\/[0-9a-f-]{36}\//);
   assert.throws(() => proxy.open('https://attacker.example/playlist.m3u8'), /允許清單/);
   assert.equal(proxy.close(session.id), true);
+});
+
+test('caps retained stream sessions by evicting the oldest session', async () => {
+  const proxy = createStreamProxy({ appOrigin, allowedSources: [source] });
+  const oldest = proxy.open(source);
+  for (let index = 0; index < MAX_STREAM_SESSIONS; index += 1) proxy.open(source);
+  const requestUrl = new URL(oldest.url);
+  const response = await proxy.handle(new Request(`https://app${requestUrl.pathname}`), requestUrl);
+  assert.equal(response.status, 410);
+});
+
+test('node response body settles once when aborted and error events race', async () => {
+  const response = new PassThrough();
+  response.complete = false;
+  const reader = nodeResponseBody(response).getReader();
+  response.write(Buffer.from('segment'));
+  assert.deepEqual(await reader.read(), { value: new Uint8Array(Buffer.from('segment')), done: false });
+
+  response.emit('aborted');
+  response.emit('error', new Error('upstream reset'));
+  await assert.rejects(reader.read(), /串流連線中斷/);
+  response.destroy();
+});
+
+test('node response body ignores events arriving after consumer cancellation', async () => {
+  const response = new PassThrough();
+  const reader = nodeResponseBody(response).getReader();
+  await reader.cancel();
+  response.emit('data', Buffer.from('late data'));
+  response.emit('aborted');
+  response.emit('error', new Error('late error'));
+  assert.equal(response.listenerCount('data'), 0);
 });
 
 test('rewrites the Sports Television master playlist and accepts its same-directory media paths', () => {
