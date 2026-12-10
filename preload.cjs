@@ -1,6 +1,16 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('northSignal', Object.freeze({
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  isWindowMaximized: () => ipcRenderer.invoke('window:is-maximized'),
+  onWindowStateChange: callback => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, maximized) => callback(Boolean(maximized));
+    ipcRenderer.on('window:state-changed', listener);
+    return () => ipcRenderer.removeListener('window:state-changed', listener);
+  },
   openStream: sourceUrl => ipcRenderer.invoke('stream:open', String(sourceUrl)),
   closeStream: sessionId => ipcRenderer.invoke('stream:close', String(sessionId)),
   getSettings: () => ipcRenderer.invoke('settings:get'),

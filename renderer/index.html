@@ -33,6 +33,9 @@
     <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="icon-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></symbol>
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-window-maximize" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx=".5"/></symbol>
+    <symbol id="icon-window-restore" viewBox="0 0 24 24"><path d="M8 8V5h11v11h-3M5 8h11v11H5z"/></symbol>
+    <symbol id="icon-window-minimize" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   </svg>
 
   <div class="app-shell">
@@ -46,7 +49,6 @@
         <div class="nav-caption">工作區</div>
         <button class="nav-button active" data-view="live" aria-current="page"><svg class="icon"><use href="#icon-live"/></svg><span>即時收看</span><span class="nav-active-mark"></span></button>
         <button class="nav-button" data-view="captures"><svg class="icon"><use href="#icon-collection"/></svg><span>擷取檔案</span><span class="nav-count" id="navCaptureCount">0</span></button>
-        <button class="nav-button" data-view="settings"><svg class="icon"><use href="#icon-settings"/></svg><span>偏好設定</span></button>
       </nav>
       <div class="rail-bottom">
         <div class="rail-signal-card">
@@ -54,14 +56,21 @@
           <strong id="railChannel">朝鮮中央台</strong>
           <span class="rail-host" id="railHost">未連線</span>
         </div>
-        <div class="rail-foot"><span class="product-dot"></span><span>本機桌面播放器</span><span class="version-tag">0.3.0</span></div>
+        <div class="rail-lower-row">
+          <button class="settings-gear nav-button" data-view="settings" aria-label="系統控制與偏好設定" title="系統控制與偏好設定"><svg class="icon"><use href="#icon-settings"/></svg></button>
+          <div class="rail-foot"><span class="product-dot"></span><span>本機播放器</span><span class="version-tag">0.3.3</span></div>
+        </div>
       </div>
     </aside>
 
     <div class="desk">
-      <header class="topbar">
-        <div class="topbar-context"><span class="context-line"></span><span id="topbarContext">現場監看</span><span class="context-slash">/</span><span class="context-sub" id="topbarSub">訊號接收</span></div>
-        <div class="topbar-right"><span id="clock" class="clock">--:--:--</span><span class="topbar-divider"></span><span class="connection-chip" id="connectionChip"><span class="connection-dot"></span><span id="connectionText">待命中</span></span></div>
+      <header class="topbar" id="titlebar">
+        <div class="topbar-left" id="titlebarDragRegion">
+          <div class="window-app-id"><span class="window-app-mark"><svg class="icon"><use href="#icon-wave"/></svg><svg class="window-app-star"><use href="#icon-star"/></svg></span><strong>北方訊號</strong></div>
+          <span class="titlebar-divider"></span>
+          <div class="topbar-context"><span class="context-line"></span><span id="topbarContext">現場監看</span><span class="context-slash">/</span><span class="context-sub" id="topbarSub">訊號接收</span></div>
+        </div>
+        <div class="topbar-right"><span id="clock" class="clock">--:--:--</span><span class="topbar-divider"></span><span class="connection-chip" id="connectionChip"><span class="connection-dot"></span><span id="connectionText">待命中</span></span><div class="window-controls" role="group" aria-label="視窗控制"><button class="window-control" id="windowMinimize" aria-label="最小化" title="最小化"><svg class="icon"><use href="#icon-window-minimize"/></svg></button><button class="window-control" id="windowMaximize" aria-label="最大化" title="最大化"><svg class="icon"><use href="#icon-window-maximize"/></svg></button><button class="window-control window-close" id="windowClose" aria-label="關閉視窗" title="關閉"><svg class="icon"><use href="#icon-close"/></svg></button></div></div>
       </header>
 
       <main class="main-content">
@@ -75,6 +84,7 @@
             <button class="channel-tab selected" data-channel="kctv" aria-pressed="true"><span class="channel-monogram central">中</span><span class="channel-tab-copy"><strong>朝鮮中央電視台</strong><small>KCTV / 中央新聞</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
             <button class="channel-tab" data-channel="ryongnamsan" aria-pressed="false"><span class="channel-monogram education">龍</span><span class="channel-tab-copy"><strong>龍南山電視台</strong><small>RYONGNAMSAN / 教育文化</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
             <button class="channel-tab" data-channel="mansudae" aria-pressed="false"><span class="channel-monogram arts">萬</span><span class="channel-tab-copy"><strong>萬壽山電視台</strong><small>MANSUDAE / 文化節目</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
+            <button class="channel-tab" data-channel="sports" aria-pressed="false"><span class="channel-monogram sports">體</span><span class="channel-tab-copy"><strong>體育電視台</strong><small>SPORTS / 體育賽事</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
           </div>
 
           <div class="live-layout">
@@ -157,7 +167,7 @@
 
             <section class="settings-card about-settings">
               <div class="settings-card-heading"><div class="settings-icon about-icon"><svg class="icon"><use href="#icon-wave"/></svg></div><div><h2>關於本播放器</h2><p>北方訊號 / 個人 IPTV 桌面工具</p></div></div>
-              <div class="about-grid"><span>版本</span><strong>0.3.0 / Electron</strong><span>畫面處理</span><strong>本機端</strong><span>頻道</span><strong>3 組預設</strong></div>
+              <div class="about-grid"><span>版本</span><strong>0.3.3 / Electron</strong><span>畫面處理</span><strong>本機端</strong><span>頻道</span><strong>4 組預設</strong></div>
               <div class="settings-footnote">串流由第三方提供，直播時段、影像品質與可用性會變動。請只用於個人收看與合法用途。</div>
             </section>
           </div>

@@ -35,9 +35,27 @@ test('rejects references outside the source directory', () => {
 });
 
 test('opens only explicitly listed stream entry points', () => {
-  const proxy = createStreamProxy({ appOrigin, allowedSources: [source] });
+  const sportsSource = 'https://live.koryocdn.org/sports/index.m3u8';
+  const proxy = createStreamProxy({ appOrigin, allowedSources: [source, sportsSource] });
   const session = proxy.open(source);
   assert.match(session.url, /^northsignal:\/\/app\/__stream\/[0-9a-f-]{36}\//);
+  const sports = proxy.open(sportsSource);
+  assert.match(sports.url, /^northsignal:\/\/app\/__stream\/[0-9a-f-]{36}\//);
   assert.throws(() => proxy.open('https://attacker.example/playlist.m3u8'), /允許清單/);
   assert.equal(proxy.close(session.id), true);
+});
+
+test('rewrites the Sports Television master playlist and accepts its same-directory media paths', () => {
+  const sportsSource = 'https://live.koryocdn.org/sports/index.m3u8';
+  const sportsRoot = ['https://live.koryocdn.org/sports/'];
+  const manifest = '#EXTM3U\n#EXT-X-MEDIA:TYPE=SUBTITLES,URI="subs/en.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=9000000\nvideo.m3u8';
+  const output = rewriteHlsManifest(manifest, sportsSource, 'sports-session', appOrigin, sportsRoot);
+  assert.equal(output.split('\n').length, 4);
+  const targets = [...output.matchAll(/__stream\/sports-session\/([A-Za-z0-9_-]+)/g)]
+    .map(([, encoded]) => Buffer.from(encoded, 'base64url').toString('utf8'));
+  assert.deepEqual(targets, [
+    'https://live.koryocdn.org/sports/subs/en.m3u8',
+    'https://live.koryocdn.org/sports/video.m3u8'
+  ]);
+  assert.equal(isAllowedUrl('https://live.koryocdn.org/sports/index1796616317.ts', sportsRoot), true);
 });

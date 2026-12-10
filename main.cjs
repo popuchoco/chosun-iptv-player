@@ -14,7 +14,8 @@ const STREAM_SOURCE_URLS = [
   'https://live.koryocdn.org/kctv/index.m3u8',
   'https://tv.intchoson.com/kctv/main_stream.m3u8',
   'https://live.koryocdn.org/ryongnamsan/index.m3u8',
-  'https://live.koryocdn.org/mansudae/index.m3u8'
+  'https://live.koryocdn.org/mansudae/index.m3u8',
+  'https://live.koryocdn.org/sports/index.m3u8'
 ];
 const streamProxy = createStreamProxy({ appOrigin: APP_ORIGIN, allowedSources: STREAM_SOURCE_URLS });
 const assetRoot = path.join(__dirname, 'renderer');
@@ -164,6 +165,30 @@ function isAllowedCapturePath(filePath) {
 }
 
 function setupIpc() {
+  ipcMain.handle('window:minimize', event => {
+    guardIpc(event);
+    BrowserWindow.fromWebContents(event.sender)?.minimize();
+  });
+
+  ipcMain.handle('window:toggle-maximize', event => {
+    guardIpc(event);
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) return false;
+    if (window.isMaximized()) window.unmaximize();
+    else window.maximize();
+    return window.isMaximized();
+  });
+
+  ipcMain.handle('window:close', event => {
+    guardIpc(event);
+    BrowserWindow.fromWebContents(event.sender)?.close();
+  });
+
+  ipcMain.handle('window:is-maximized', event => {
+    guardIpc(event);
+    return BrowserWindow.fromWebContents(event.sender)?.isMaximized() || false;
+  });
+
   ipcMain.handle('stream:open', (event, sourceUrl) => {
     guardIpc(event);
     return streamProxy.open(sourceUrl);
@@ -318,22 +343,6 @@ function setupIpc() {
   });
 }
 
-function buildMenu() {
-  const menu = Menu.buildFromTemplate([
-    { label: '檔案', submenu: [
-      { label: '開啟截圖資料夾', click: () => shell.openPath(settings.screenshotDir) },
-      { label: '開啟錄影資料夾', click: () => shell.openPath(settings.recordingDir) },
-      { type: 'separator' },
-      { role: 'quit', label: '結束' }
-    ] },
-    { label: '檢視', submenu: [
-      { role: 'reload', label: '重新載入' },
-      { role: 'togglefullscreen', label: '切換全螢幕' }
-    ] }
-  ]);
-  Menu.setApplicationMenu(menu);
-}
-
 function createWindow() {
   const workArea = screen.getPrimaryDisplay().workAreaSize;
   const width = Math.max(900, Math.min(1440, workArea.width - 40));
@@ -345,9 +354,11 @@ function createWindow() {
     minHeight: 620,
     icon: path.join(__dirname, 'assets', 'northsignal.ico'),
     show: false,
+    frame: false,
+    thickFrame: true,
     title: '北方訊號｜朝鮮 IPTV 播放器',
     backgroundColor: '#11100e',
-    autoHideMenuBar: false,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
@@ -359,6 +370,8 @@ function createWindow() {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.on('maximize', () => mainWindow.webContents.send('window:state-changed', true));
+  mainWindow.on('unmaximize', () => mainWindow.webContents.send('window:state-changed', false));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event, target) => {
     if (!target.startsWith(`${APP_ORIGIN}/`)) event.preventDefault();
@@ -371,7 +384,7 @@ app.whenReady().then(async () => {
   await loadSettings();
   protocol.handle(APP_SCHEME, serveApp);
   setupIpc();
-  buildMenu();
+  Menu.setApplicationMenu(null);
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

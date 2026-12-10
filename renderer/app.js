@@ -19,6 +19,10 @@
     mansudae: {
       short: '萬壽山台', name: '萬壽山電視台', english: 'MANSUDAE / 文化節目', quality: 'HD',
       sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/mansudae/index.m3u8' }]
+    },
+    sports: {
+      short: '體育台', name: '體育電視台', english: 'SPORTS / 體育賽事', quality: '1080i',
+      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/sports/index.m3u8' }]
     }
   };
 
@@ -163,6 +167,19 @@
     const button = $('#playButton');
     button.setAttribute('aria-label', playing ? '暫停' : '播放');
     button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${playing ? 'pause' : 'play'}"/></svg>`;
+  }
+
+  function renderWindowState(maximized) {
+    const button = $('#windowMaximize');
+    const action = maximized ? '還原視窗' : '最大化';
+    button.setAttribute('aria-label', action);
+    button.title = action;
+    $('use', button).setAttribute('href', `#icon-window-${maximized ? 'restore' : 'maximize'}`);
+  }
+
+  async function toggleWindowMaximize() {
+    try { renderWindowState(await window.northSignal.toggleMaximizeWindow()); }
+    catch (error) { console.error(error); showToast('無法調整視窗大小。', true); }
   }
 
   async function loadSource(token = ++attemptToken, autoplay = true) {
@@ -605,6 +622,13 @@
   function attachEvents() {
     $$('.nav-button').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
     $$('[data-go-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.goView)));
+    $('#windowMinimize').addEventListener('click', () => window.northSignal.minimizeWindow());
+    $('#windowMaximize').addEventListener('click', toggleWindowMaximize);
+    $('#windowClose').addEventListener('click', () => window.northSignal.closeWindow());
+    $('#titlebarDragRegion').addEventListener('dblclick', event => {
+      if (!event.target.closest('button')) toggleWindowMaximize();
+    });
+    window.northSignal.onWindowStateChange(renderWindowState);
     $$('.channel-tab').forEach(button => button.addEventListener('click', () => selectChannel(button.dataset.channel)));
     $('#startButton').addEventListener('click', startPlayback);
     $('#playButton').addEventListener('click', () => video.paused ? startPlayback() : video.pause());
@@ -703,6 +727,7 @@
 
   async function initialize() {
     attachEvents();
+    renderWindowState(await window.northSignal.isWindowMaximized());
     video.volume = 0.8;
     updateClock();
     setInterval(updateClock, 1000);

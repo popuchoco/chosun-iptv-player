@@ -11,16 +11,21 @@ Treat the app as a modern public-broadcast receiving desk with the graphic langu
 - Enamel rail: `#0A0908`; panel edge: `#51452F`; brass edge/highlight: `#C6A253` / `#E1BC62`.
 - Signal red: `#C9362C`; red-brown backing: `#351C18`. Red marks live/record and the vertical rail; brass marks selection and instrument trim.
 - Type: Bahnschrift for industrial display labels, Microsoft JhengHei UI / Noto Sans TC fallbacks for Traditional Chinese; Cascadia Mono for values and timestamps.
+- Readability: keep navigation, channel names, source labels, and transport controls at 11–14px or larger; reserve smaller mono text for non-interactive technical annotations only.
 - Shape: low radii, clipped/asymmetric panel corners, double-line monitor frame, and thin calibrated borders. Avoid generic pill-shaped cards.
 - Motion: 140–200 ms state feedback; retain `prefers-reduced-motion`. Keyboard focus uses a high-contrast brass outline.
 
 ## View structure
 
-- **Live**: channel selector, black monitor well, playback transport, and source inspector. Preserve space for the video; decorate the bezel rather than the picture.
+- **Live**: four-channel selector, black monitor well, playback transport, and source inspector. Preserve space for the video; decorate the bezel rather than the picture.
 - **Captures**: searchable screenshot/recording shelf with open and reveal actions. Use the same enamel surfaces and brass/red image treatments.
 - **Settings**: storage and playback controls in dark framed panels, with readable paths and secondary explanatory copy.
 
 All views share the same rail, topbar, tokens, statuses, and focus treatment. On narrow windows, the rail collapses to icon-first navigation and the inspector moves below the monitor. Do not use color as the sole status cue; retain text labels and accessible control names.
+
+## Desktop window chrome
+
+The Electron window is frameless: the integrated top strip acts as the draggable titlebar and carries custom minimize, maximize/restore, and close controls at the upper-right. Keep the controls operable, keyboard-focusable, and visually distinct; close hover uses signal red. System preferences are reached from a standalone gear button at the lower-left of the navigation rail.
 
 ## Signature detail
 

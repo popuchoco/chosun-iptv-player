@@ -1,6 +1,6 @@
 # 北方訊號 — Electron 桌面播放器
 
-多視圖 Electron app：直播畫面、擷取檔案、偏好設定分開呈現，不再是單一長頁。主畫面把頻道切換、HLS 播放與來源備援收在一個監看工作區；截圖資料夾及錄影資料夾由原生資料夾選擇器管理。
+多視圖 Electron app：直播畫面、擷取檔案、偏好設定分開呈現，不再是單一長頁。主畫面把頻道切換、HLS 播放與來源備援收在一個監看工作區；截圖資料夾及錄影資料夾由原生資料夾選擇器管理。Windows 版使用無原生標題列視窗：上方整合拖曳區與最小化／最大化／關閉按鈕，偏好設定收在左下角齒輪。
 
 視覺採黑色搪瓷儀表台、黃銅刻度與紅色播出燈；訊號星章、斜切面板與待機畫面的放射印刷紋理，借用工業廣播設備及勞動海報的視覺語彙。
 
@@ -27,7 +27,7 @@ Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面
 
 ## 內建功能
 
-- 朝鮮中央、龍南山、萬壽山三個預設頻道；頻道卡、上一台／下一台可快速切換。
+- 朝鮮中央、龍南山、萬壽山、體育電視台四個預設頻道；頻道卡、上一台／下一台可快速切換。
 - KCTV 有三個你提供的來源，另加 GitHub issue 記錄的 `tv.intchoson.com` 路徑作第四備援；支援自動輪替與手動指定來源。
 - 一鍵 PNG 截圖、WebM 錄影；錄影資料以分段方式直接寫入磁碟，不需把整段長影片留在記憶體。
 - 本機擷取檔案庫可搜尋、篩選，並用系統預設程式開啟或在檔案總管顯示。
@@ -39,6 +39,7 @@ Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面
 - [KCTV issue #28116](https://github.com/iptv-org/iptv/issues/28116)；該紀錄的主串流網域為 `tv.intchoson.com`，與你提供的 `stream.intchoson.com` 不同。
 - [龍南山頻道資料](https://iptv-org.github.io/channels/kp/RyongnamsanTelevision)。
 - [萬壽山 issue #59417](https://github.com/iptv-org/iptv/issues/59417)。
+- [體育電視台頻道資料](https://iptv-org.github.io/channels/kp/SportsTelevision)：韓文名稱「체육텔레비죤」，頻道格式資料列為 1080i／576i；目前播放器串流採用提供的 Koryo CDN HLS 路徑。
 - HLS 由 hls.js 播放；受限代理僅接受內建來源清單中的 HTTPS 串流，遠端請求在 Electron 主程序中發出，不依賴串流伺服器提供 CORS 標頭。來源停播、網路不可達、串流格式不相容或清單參照其他未允許主機時，播放器仍會回報錯誤並嘗試下一個備援來源。
 
 ## 專案結構
