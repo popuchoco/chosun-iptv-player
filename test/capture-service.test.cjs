@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { createPreferencesStore } = require('../src/main/preferences-store.cjs');
-const { createCaptureService, safeFilename, isInsideFolder } = require('../src/main/capture-service.cjs');
+const { createCaptureService, safeFilename, isInsideFolder, recordFor } = require('../src/main/capture-service.cjs');
 
 async function fixture() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'north-signal-capture-'));
@@ -17,8 +17,12 @@ async function fixture() {
 
 test('safe filenames strip path segments and folder checks exclude siblings', () => {
   assert.equal(safeFilename('../CON:bad', '.png'), 'CON_bad.png');
-  assert.equal(isInsideFolder('C:\\captures', 'C:\\captures\\sample.png'), true);
-  assert.equal(isInsideFolder('C:\\captures', 'C:\\captures-old\\sample.png'), false);
+  for (const reserved of ['CON', 'NUL', 'AUX', 'PRN', 'COM1', 'LPT9', 'CON.png']) {
+    assert.match(safeFilename(reserved, '.png'), /^_/);
+  }
+  const folder = path.join(os.tmpdir(), 'captures');
+  assert.equal(isInsideFolder(folder, path.join(folder, 'sample.png')), true);
+  assert.equal(isInsideFolder(folder, path.join(path.dirname(folder), 'captures-old', 'sample.png')), false);
 });
 
 test('saves screenshots and streams recording chunks directly to disk', async t => {
@@ -43,4 +47,39 @@ test('aborts a recording without exposing its incomplete output', async t => {
   await captures.writeRecordingChunk({ id: recording.id, data: new Uint8Array([1, 2, 3]).buffer });
   assert.equal(await captures.abortRecording(recording.id), true);
   assert.equal((await fs.readdir(path.join(root, 'videos', 'North Signal', 'Recordings'))).length, 0);
+});
+
+test('opens only registered PNG and WebM captures, not arbitrary files in capture folders', async t => {
+  const { root, preferences, captures } = await fixture();
+  t.after(async () => { await captures.shutdown(); await fs.rm(root, { recursive: true, force: true }); });
+  const screenshot = await captures.saveScreenshot({ filename: 'frame.png', channel: 'KCTV', data: new Uint8Array([1, 2, 3]).buffer });
+  const unrelated = path.join(path.dirname(screenshot.path), 'notes.txt');
+  const executable = path.join(path.dirname(screenshot.path), 'tool.exe');
+  await fs.writeFile(unrelated, 'not a capture');
+  await fs.writeFile(executable, 'not actually executable');
+
+  assert.equal(await captures.openCapture(screenshot.path), true);
+  await assert.rejects(captures.openCapture(unrelated), /registered image or recording/);
+  await assert.rejects(captures.revealCapture(unrelated), /registered image or recording/);
+  await preferences.addRecentCapture(recordFor(executable, 'screenshot', 'KCTV', 26));
+  await assert.rejects(captures.openCapture(executable), /registered image or recording/);
+});
+
+test('rejects registered captures whose symlink target escapes the configured folder', async t => {
+  const { root, preferences, captures } = await fixture();
+  t.after(async () => { await captures.shutdown(); await fs.rm(root, { recursive: true, force: true }); });
+  const screenshotDir = preferences.get().screenshotDir;
+  await fs.mkdir(screenshotDir, { recursive: true });
+  const outside = path.join(root, 'outside.png');
+  const link = path.join(screenshotDir, 'linked.png');
+  await fs.writeFile(outside, 'outside');
+  try {
+    await fs.symlink(outside, link, 'file');
+  } catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP'].includes(error.code)) return t.skip(`Symlinks unavailable: ${error.code}`);
+    throw error;
+  }
+  await preferences.addRecentCapture(recordFor(link, 'screenshot', 'KCTV', 7));
+  assert.deepEqual(await captures.listCaptures(), []);
+  await assert.rejects(captures.openCapture(link), /registered image or recording/);
 });

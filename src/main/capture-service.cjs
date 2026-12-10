@@ -1,4 +1,3 @@
-const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -7,12 +6,14 @@ const { finished } = require('node:stream/promises');
 const MAX_SCREENSHOT_BYTES = 80 * 1024 * 1024;
 const MAX_RECORDING_CHUNK_BYTES = 20 * 1024 * 1024;
 const MAX_FILENAME_LENGTH = 120;
+const WINDOWS_RESERVED_NAME = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 function safeFilename(value, extension) {
-  const base = path.basename(String(value || 'capture'))
+  let base = path.basename(String(value || 'capture'))
     .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
     .replace(/\.+$/g, '')
     .slice(0, MAX_FILENAME_LENGTH) || 'capture';
+  if (WINDOWS_RESERVED_NAME.test(base)) base = `_${base}`;
   const suffix = extension.startsWith('.') ? extension : `.${extension}`;
   return base.toLowerCase().endsWith(suffix.toLowerCase()) ? base : `${base}${suffix}`;
 }
@@ -33,7 +34,13 @@ function isInsideFolder(folder, candidate) {
   return Boolean(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
-function createCaptureService({ preferences, shell, fsModule = fs, fsPromises = fsp, id = randomUUID, now = () => new Date() }) {
+function pathsMatch(first, second) {
+  const left = path.resolve(String(first || ''));
+  const right = path.resolve(String(second || ''));
+  return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
+}
+
+function createCaptureService({ preferences, shell, fsPromises = fsp, id = randomUUID }) {
   const recordings = new Map();
 
   function directoryFor(kind) {
@@ -146,21 +153,40 @@ function createCaptureService({ preferences, shell, fsModule = fs, fsPromises = 
     return true;
   }
 
-  function isAllowedCapturePath(filePath) {
+  async function resolveRegisteredCapture(filePath, item = null) {
     const candidate = path.resolve(String(filePath || ''));
     const settings = preferences.get();
-    return settings.recentCaptures.some(item => path.resolve(item.path) === candidate)
-      || [settings.screenshotDir, settings.recordingDir].some(folder => isInsideFolder(folder, candidate));
+    const record = item || settings.recentCaptures.find(recent => pathsMatch(recent.path, candidate));
+    if (!record || !pathsMatch(record.path, candidate)) return null;
+
+    const isScreenshot = record.kind === 'screenshot';
+    const expectedExtension = isScreenshot ? '.png' : record.kind === 'recording' ? '.webm' : null;
+    if (!expectedExtension || path.extname(candidate).toLowerCase() !== expectedExtension) return null;
+
+    const folder = isScreenshot ? settings.screenshotDir : settings.recordingDir;
+    if (!isInsideFolder(folder, candidate)) return null;
+
+    try {
+      const [realFolder, realFile] = await Promise.all([
+        fsPromises.realpath(folder),
+        fsPromises.realpath(candidate)
+      ]);
+      if (!isInsideFolder(realFolder, realFile) || path.extname(realFile).toLowerCase() !== expectedExtension) return null;
+      const stat = await fsPromises.stat(realFile);
+      if (!stat.isFile()) return null;
+      return { path: realFile, stat, item: record };
+    } catch {
+      return null;
+    }
   }
 
   async function listCaptures() {
     const settings = preferences.get();
     const alive = await Promise.all(settings.recentCaptures.map(async item => {
       try {
-        if (!isAllowedCapturePath(item.path)) return null;
-        const stat = await fsPromises.stat(item.path);
-        if (!stat.isFile()) return null;
-        return { ...item, size: stat.size, createdAt: stat.mtime.toISOString() };
+        const resolved = await resolveRegisteredCapture(item.path, item);
+        if (!resolved) return null;
+        return { ...item, size: resolved.stat.size, createdAt: resolved.stat.mtime.toISOString() };
       } catch { return null; }
     }));
     return preferences.replaceRecentCaptures(alive.filter(Boolean));
@@ -175,16 +201,16 @@ function createCaptureService({ preferences, shell, fsModule = fs, fsPromises = 
   }
 
   async function revealCapture(filePath) {
-    if (!isAllowedCapturePath(filePath)) throw new Error('Capture path is outside the configured folders.');
-    await fsPromises.access(filePath);
-    shell.showItemInFolder(path.resolve(filePath));
+    const resolved = await resolveRegisteredCapture(filePath);
+    if (!resolved) throw new Error('Capture is not a registered image or recording inside its configured folder.');
+    shell.showItemInFolder(resolved.path);
     return true;
   }
 
   async function openCapture(filePath) {
-    if (!isAllowedCapturePath(filePath)) throw new Error('Capture path is outside the configured folders.');
-    await fsPromises.access(filePath);
-    const error = await shell.openPath(path.resolve(filePath));
+    const resolved = await resolveRegisteredCapture(filePath);
+    if (!resolved) throw new Error('Capture is not a registered image or recording inside its configured folder.');
+    const error = await shell.openPath(resolved.path);
     if (error) throw new Error(error);
     return true;
   }
@@ -203,7 +229,7 @@ function createCaptureService({ preferences, shell, fsModule = fs, fsPromises = 
 
   return Object.freeze({
     saveScreenshot, startRecording, writeRecordingChunk, finishRecording, abortRecording,
-    listCaptures, openFolder, revealCapture, openCapture, isAllowedCapturePath,
+    listCaptures, openFolder, revealCapture, openCapture,
     hasOpenRecordings: () => recordings.size > 0, shutdown
   });
 }
