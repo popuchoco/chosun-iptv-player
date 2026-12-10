@@ -51,9 +51,9 @@ The three requested design references were applied as review criteria, not as pe
 ### Current verification
 
 - `npm run check` — passed; 28 JavaScript modules and four configured channel records.
-- `npm test` — passed; 29 local regression tests cover path/symlink controls, proxy event races and capacity, playback failover, recording re-entry, no IPTV connection required.
+- `npm test` — passed; 31 local regression tests cover path/symlink controls, destination-folder history, proxy event races and eviction priority, playback failover, recording re-entry, no IPTV connection required.
 - Avoid AI Design scanner — 0 findings across `renderer/index.html` and `renderer/styles/`; palette suppression is scoped to the explicitly chosen SD2 colors in `DESIGN.md`.
-- Packaged Electron startup/accessibility tree — passed; version `0.4.1`, all four channel tabs, source choices, transport actions, window buttons, and gear exposed with names.
-- `npm run build:portable` — passed for Windows x64; ASAR contains both playback controllers, stream proxy, and MPL license.
+- Packaged Electron startup/accessibility tree — passed; version `0.4.2` in the packaged Windows x64 portable build, all four channel tabs, source choices, transport actions, window buttons, and gear exposed with names.
+- `npm run build:portable` — passed for Windows x64 version `0.4.2`; ASAR contains both playback controllers, stream proxy, and MPL license.
 - Screenshot-backed pixel inspection — attempted, but the desktop capture timed out; layout/clipping judgments remain lower confidence until a human preview at 900×620 and 1440×900.
 - `npm audit --omit=dev` — 0 advisories. Full development-tool audit reports 11 moderate and 1 high advisory in the existing electron-builder toolchain; npm's suggested automatic fix downgrades electron-builder to 25.1.0, so that build-tool change was not applied without a compatibility test. Recheck before publishing.

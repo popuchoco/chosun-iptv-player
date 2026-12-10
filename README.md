@@ -6,7 +6,7 @@
 
 介面以黑色搪瓷、黃銅刻度與訊號紅為主。訊號星徽以同一份透明 SVG 用於側欄、整合式標題列與待機畫面，維持產品識別一致。
 
-> **目前版本：** `0.4.1`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
+> **目前版本：** `0.4.2`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
 
 ## 目錄
 
@@ -86,7 +86,7 @@ npm start
 npm run build:portable
 ```
 
-產物位於 `release/North-Signal-0.4.1-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
+產物位於 `release/North-Signal-0.4.2-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
 
 ### 未封裝目錄（開發／檢查用）
 
@@ -163,7 +163,7 @@ npm test
 
 - `npm run check`：檢查 JavaScript 語法及頻道目錄；目錄至少需包含一組有效頻道。
 - `npm run validate:catalog`：單獨驗證頻道 schema 與來源格式。
-- `npm test`：使用 Node.js 內建測試工具執行離線測試，涵蓋設定遷移、檔案路徑／symlink 防護、串流代理競態與 session 上限、播放備援、錄影防重入、IPC 信任來源和 HLS URI 重寫；不需連線至 IPTV。
+- `npm test`：使用 Node.js 內建測試工具執行離線測試，涵蓋設定遷移、檔案路徑／symlink 防護、變更資料夾後保留檔案庫、串流代理競態與 session 上限、播放備援、錄影防重入、IPC 信任來源和 HLS URI 重寫；不需連線至 IPTV。
 
 ## 已知限制與疑難排解
 
