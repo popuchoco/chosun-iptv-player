@@ -1,0 +1,7 @@
+node_modules/
+release/
+renderer/vendor/
+*.zip
+.DS_Store
+Thumbs.db
+npm-debug.log*
