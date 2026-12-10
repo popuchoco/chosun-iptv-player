@@ -55,6 +55,19 @@ test('caps retained stream sessions by evicting the oldest session', async () =>
   assert.equal(response.status, 410);
 });
 
+test('evicts closed sessions before an older active stream at capacity', () => {
+  const proxy = createStreamProxy({ appOrigin, allowedSources: [source] });
+  const active = proxy.open(source);
+  for (let index = 0; index < MAX_STREAM_SESSIONS - 1; index += 1) {
+    const closed = proxy.open(source);
+    assert.equal(proxy.close(closed.id), true);
+  }
+
+  const replacement = proxy.open(source);
+  assert.equal(proxy.close(active.id), true);
+  assert.equal(proxy.close(replacement.id), true);
+});
+
 test('node response body settles once when aborted and error events race', async () => {
   const response = new PassThrough();
   response.complete = false;

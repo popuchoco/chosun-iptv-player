@@ -201,14 +201,33 @@ function createStreamProxy({ appOrigin, allowedSources, version = 'development' 
     for (const [id, session] of sessions) if (session.expiresAt <= now) sessions.delete(id);
   }
 
+  function evictSessionAtCapacity() {
+    let earliestId = null;
+    let earliestExpiry = Infinity;
+    let earliestClosedId = null;
+    let earliestClosedExpiry = Infinity;
+    for (const [id, session] of sessions) {
+      if (session.expiresAt < earliestExpiry) {
+        earliestId = id;
+        earliestExpiry = session.expiresAt;
+      }
+      if (session.closed && session.expiresAt < earliestClosedExpiry) {
+        earliestClosedId = id;
+        earliestClosedExpiry = session.expiresAt;
+      }
+    }
+    const id = earliestClosedId || earliestId;
+    if (id !== null) sessions.delete(id);
+  }
+
   function open(source) {
     pruneSessions();
     const url = normalizeUrl(source).href;
     if (!sourceSet.has(url)) throw new Error('此串流來源未列入播放器允許清單。');
     while (sessions.size >= MAX_STREAM_SESSIONS) {
-      const oldestId = sessions.keys().next().value;
-      if (oldestId === undefined) break;
-      sessions.delete(oldestId);
+      const sizeBeforeEviction = sessions.size;
+      evictSessionAtCapacity();
+      if (sessions.size === sizeBeforeEviction) break;
     }
     const id = randomUUID();
     sessions.set(id, { root: sourceRoots.get(url), closed: false, expiresAt: Date.now() + SESSION_IDLE_MS });
