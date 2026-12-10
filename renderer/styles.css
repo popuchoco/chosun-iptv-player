@@ -659,14 +659,14 @@ kbd { border: 1px solid #695735; border-radius: 2px; color: #e3cb8c; background:
 .window-control.window-close:active { background: #c9362c; }
 .window-control:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
 .rail-lower-row { display: flex; align-items: center; gap: 9px; margin-top: 12px; min-width: 0; }
-.settings-gear { width: 42px; height: 42px; flex: 0 0 auto; justify-content: center; padding: 0; border: 1px solid #65502e; border-radius: 2px 10px 2px 10px; color: #d5b967; background: linear-gradient(145deg, #211b12, #14110d); }
-.settings-gear .icon { width: 19px; height: 19px; color: inherit; }
+.settings-gear { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; flex: 0 0 44px; align-self: center; padding: 0; line-height: 0; border: 1px solid #65502e; border-radius: 2px 10px 2px 10px; color: #d5b967; background: linear-gradient(145deg, #211b12, #14110d); }
+.settings-gear .icon { display: block; width: 20px; height: 20px; margin: 0; color: inherit; }
 .settings-gear:hover { color: #ffe49a; background: #302719; border-color: #b48d42; }
 .settings-gear.active { color: #f6d778; background: #302319; border-color: #b99146; box-shadow: inset 0 1px rgba(243,202,100,.18), inset 2px 0 var(--red); }
 .rail-foot { flex: 1; min-width: 0; margin: 0; }
 @media (max-width: 1120px) {
   .rail-lower-row { justify-content: center; }
-  .settings-gear { width: 42px; height: 42px; }
+  .settings-gear { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
   .rail-foot { display: none; }
 }
 @media (max-width: 820px) {
@@ -689,8 +689,7 @@ kbd { border: 1px solid #695735; border-radius: 2px; color: #e3cb8c; background:
 .rail-signal-card { padding: 13px; gap: 7px; }
 .rail-signal-card strong { font-size: 14px; }
 .rail-host { font-size: 11px; }
-.settings-gear .icon { width: 21px; height: 21px; }
-.settings-gear { min-height: 42px; }
+.settings-gear .icon { width: 20px; height: 20px; }
 .topbar-context, .clock { font-size: 12px; }
 .connection-chip { min-height: 31px; font-size: 12px; }
 .window-control .icon { width: 16px; height: 16px; }

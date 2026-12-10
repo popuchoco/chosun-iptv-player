@@ -1,6 +1,6 @@
 {
   "name": "north-signal-player",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "朝鮮 IPTV 桌面播放器",
   "productName": "北方訊號",
   "main": "main.cjs",

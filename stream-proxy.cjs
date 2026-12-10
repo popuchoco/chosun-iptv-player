@@ -66,7 +66,7 @@ function requestUpstream(value, request, roots, redirects = 0) {
   const url = normalizeUrl(value);
   if (!isAllowedUrl(url.href, roots)) return Promise.reject(new Error('串流資源超出允許的來源路徑。'));
   const headers = {
-    'user-agent': 'NorthSignal/0.3.3',
+    'user-agent': 'NorthSignal/0.3.4',
     accept: request.headers.get('accept') || '*/*',
     'accept-encoding': 'identity'
   };
