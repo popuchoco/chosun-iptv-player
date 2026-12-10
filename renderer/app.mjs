@@ -1,30 +1,11 @@
+import { compactFolder, dateLabel, filenameTime, formatTime, humanSize } from './modules/formatters.mjs';
+import { createChannelSelector } from './modules/channel-selector.mjs';
+import { renderCaptureLibrary } from './modules/capture-library.mjs';
+
 (() => {
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
-  // avoid-ai-design-ignore-file: SD4d
-  const channels = {
-    kctv: {
-      short: '朝鮮中央台', name: '朝鮮中央電視台', english: 'KCTV / 中央新聞', quality: 'HD',
-      sources: [
-        { label: 'Intchoson / index', url: 'https://stream.intchoson.com/kctv/index.m3u8' },
-        { label: 'Intchoson / main stream', url: 'https://stream.intchoson.com/kctv/main_stream.m3u8' },
-        { label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/kctv/index.m3u8' },
-        { label: 'GitHub 記錄 / main stream', url: 'https://tv.intchoson.com/kctv/main_stream.m3u8' }
-      ]
-    },
-    ryongnamsan: {
-      short: '龍南山台', name: '龍南山電視台', english: 'RYONGNAMSAN / 教育文化', quality: '1080i',
-      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/ryongnamsan/index.m3u8' }]
-    },
-    mansudae: {
-      short: '萬壽山台', name: '萬壽山電視台', english: 'MANSUDAE / 文化節目', quality: 'HD',
-      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/mansudae/index.m3u8' }]
-    },
-    sports: {
-      short: '體育台', name: '體育電視台', english: 'SPORTS / 體育賽事', quality: '1080i',
-      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/sports/index.m3u8' }]
-    }
-  };
+  let channels = Object.create(null);
 
   const video = $('#video');
   const videoStage = $('#videoStage');
@@ -52,13 +33,7 @@
   let toastTimer = null;
 
   const source = () => channels[activeChannel].sources[sourceIndex];
-  const formatTime = date => new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(date);
-  const filenameTime = () => {
-    const date = new Date();
-    return `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}-${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}${String(date.getSeconds()).padStart(2, '0')}`;
-  };
   const safeChannelId = () => activeChannel.toUpperCase();
-  const basename = value => String(value || '').replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean).at(-1) || '未設定';
 
   function showToast(message, error = false) {
     toast.textContent = message;
@@ -69,6 +44,7 @@
   }
 
   function updateStatus(message, mode = 'idle') {
+    const active = channels[activeChannel];
     const chip = $('#connectionChip');
     chip.classList.toggle('connected', mode === 'online');
     chip.classList.toggle('connecting', mode === 'connecting');
@@ -76,8 +52,8 @@
     $('#connectionText').textContent = message;
     $('#railSignalLabel').textContent = mode === 'online' ? '訊號已連線' : mode === 'connecting' ? '正在連線' : mode === 'recording' ? '正在錄影' : message;
     $('#railPip').className = `signal-pip${mode === 'online' ? ' live' : mode === 'recording' ? ' record' : ''}`;
-    $('#railChannel').textContent = channels[activeChannel].short;
-    $('#railHost').textContent = mode === 'online' ? source().label : mode === 'connecting' ? '正在嘗試來源' : '尚未播放';
+    $('#railChannel').textContent = active?.short || '頻道未載入';
+    $('#railHost').textContent = mode === 'online' && active ? source().label : mode === 'connecting' ? '正在嘗試來源' : '尚未播放';
     const health = $('#sourceHealth');
     health.className = `source-health${mode === 'online' ? ' online' : mode === 'connecting' ? ' connecting' : ''}`;
     health.lastElementChild.textContent = mode === 'online' ? '已連線' : mode === 'connecting' ? '連線中' : mode === 'recording' ? '錄影中' : '待命';
@@ -97,8 +73,16 @@
     $('#meterValue').textContent = `${seconds.toFixed(1)}s`;
   }
 
+  function renderChannelSelector() {
+    const catalog = Object.values(channels);
+    const strip = $('#channelStrip');
+    strip.replaceChildren(createChannelSelector(catalog, activeChannel));
+    strip.setAttribute('aria-busy', 'false');
+  }
+
   function renderChannel() {
     const data = channels[activeChannel];
+    if (!data) return;
     $$('.channel-tab').forEach(button => {
       const active = button.dataset.channel === activeChannel;
       button.classList.toggle('selected', active);
@@ -215,14 +199,15 @@
       if (autoplay) video.play().catch(() => showToast('瀏覽器未允許播放，請再按一次播放。', true));
     };
 
-    if (window.Hls && Hls.isSupported()) {
-      hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 45, maxLiveSyncPlaybackRate: 1.15 });
+    const HlsEngine = window.Hls;
+    if (HlsEngine && HlsEngine.isSupported()) {
+      hls = new HlsEngine({ enableWorker: true, lowLatencyMode: true, backBufferLength: 45, maxLiveSyncPlaybackRate: 1.15 });
       hls.loadSource(proxySession.url);
       hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, onReady);
-      hls.on(Hls.Events.ERROR, (_event, data) => {
+      hls.on(HlsEngine.Events.MANIFEST_PARSED, onReady);
+      hls.on(HlsEngine.Events.ERROR, (_event, data) => {
         if (currentToken !== attemptToken || !data.fatal) return;
-        const reason = data.type === Hls.ErrorTypes.NETWORK_ERROR ? '來源沒有回應或網路受限' : '串流格式或媒體錯誤';
+        const reason = data.type === HlsEngine.ErrorTypes.NETWORK_ERROR ? '來源沒有回應或網路受限' : '串流格式或媒體錯誤';
         handleStreamError(reason, currentToken);
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -278,6 +263,11 @@
     activeChannel = channelId;
     sourceIndex = 0;
     fallbackCount = 0;
+    window.northSignal.setLastChannel(channelId).catch(error => {
+      console.error(error);
+      showToast('無法儲存上次使用的頻道。', true);
+    });
+    renderChannelSelector();
     renderChannel();
     if (hasStarted) loadSource(++attemptToken, true);
     else updateStatus('待命中', 'idle');
@@ -431,6 +421,7 @@
   }
 
   function setView(name) {
+    if (!$('#view-' + name)) return;
     if (recorder?.state === 'recording' && name !== 'live') {
       showToast('先停止錄影，再離開即時收看。', true);
       return;
@@ -440,115 +431,27 @@
       view.classList.toggle('active', active);
       view.hidden = !active;
     });
-    $$('.nav-button').forEach(button => {
+    $$('.nav-button:not(.settings-gear)').forEach(button => {
       const active = button.dataset.view === name;
       button.classList.toggle('active', active);
       if (active) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
+    const settingsButton = $('.settings-gear');
+    settingsButton.classList.toggle('active', name === 'settings');
+    settingsButton.setAttribute('aria-pressed', String(name === 'settings'));
     const context = name === 'live' ? ['現場監看', '訊號接收'] : name === 'captures' ? ['本機媒體', '擷取檔案'] : ['個人化', '偏好設定'];
     $('#topbarContext').textContent = context[0];
     $('#topbarSub').textContent = context[1];
+    const heading = $(`#${name}Heading`);
+    heading?.focus({ preventScroll: true });
+    document.title = `${heading?.textContent || '北方訊號'}｜北方訊號`;
     if (name === 'captures') refreshCaptures();
     if (name === 'settings') syncSettingsUI();
   }
 
-  function humanSize(bytes) {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  function dateLabel(iso) {
-    const date = new Date(iso);
-    if (!Number.isFinite(date.getTime())) return '時間未知';
-    return new Intl.DateTimeFormat('zh-TW', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
-  }
-
-  function captureIcon(kind) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', kind === 'recording' ? '#icon-film' : '#icon-photo');
-    svg.append(use);
-    return svg;
-  }
-
   function renderCaptures() {
-    const search = $('#captureSearch').value.trim().toLowerCase();
-    const filtered = captures.filter(item => {
-      const typeMatches = filterKind === 'all' || item.kind === filterKind;
-      const searchMatches = !search || `${item.filename} ${item.channel}`.toLowerCase().includes(search);
-      return typeMatches && searchMatches;
-    });
-    $('#captureTotal').textContent = String(captures.length);
-    $('#navCaptureCount').textContent = String(captures.length);
-    const screenshots = captures.filter(item => item.kind === 'screenshot').length;
-    const recordings = captures.length - screenshots;
-    $('#captureSummary').textContent = captures.length ? `${screenshots} 張截圖，${recordings} 段錄影` : '尚未擷取任何內容';
-    const grid = $('#captureGrid');
-    grid.replaceChildren();
-
-    for (const item of filtered) {
-      const card = document.createElement('article');
-      card.className = 'capture-card';
-      card.dataset.path = item.path;
-      const visual = document.createElement('div');
-      visual.className = `capture-visual${item.kind === 'screenshot' ? ' screenshot' : ''}`;
-      visual.append(captureIcon(item.kind));
-      const tag = document.createElement('span');
-      tag.className = 'capture-type-tag';
-      tag.textContent = item.kind === 'recording' ? '錄影' : '截圖';
-      visual.append(tag);
-      const body = document.createElement('div');
-      body.className = 'capture-card-body';
-      const title = document.createElement('div');
-      title.className = 'capture-card-title';
-      title.textContent = item.filename;
-      title.title = item.path;
-      const meta = document.createElement('div');
-      meta.className = 'capture-card-meta';
-      const channel = document.createElement('span');
-      channel.textContent = item.channel || '頻道未知';
-      const details = document.createElement('span');
-      details.textContent = `${dateLabel(item.createdAt)} / ${humanSize(item.size || 0)}`;
-      meta.append(channel, details);
-      const actions = document.createElement('div');
-      actions.className = 'capture-card-actions';
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.dataset.action = 'open';
-      open.append(captureIcon('screenshot'), document.createTextNode(item.kind === 'recording' ? '播放錄影' : '開啟圖片'));
-      const reveal = document.createElement('button');
-      reveal.type = 'button';
-      reveal.dataset.action = 'reveal';
-      const folderIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      folderIcon.setAttribute('class', 'icon');
-      folderIcon.setAttribute('aria-hidden', 'true');
-      const folderUse = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-      folderUse.setAttribute('href', '#icon-open');
-      folderIcon.append(folderUse);
-      reveal.append(folderIcon, document.createTextNode('顯示位置'));
-      actions.append(open, reveal);
-      body.append(title, meta, actions);
-      card.append(visual, body);
-      grid.append(card);
-    }
-
-    const empty = $('#libraryEmpty');
-    const noFiles = captures.length === 0;
-    empty.hidden = filtered.length > 0;
-    grid.hidden = filtered.length === 0;
-    if (noFiles) {
-      $('.library-empty h2').textContent = '檔案庫還是空的';
-      $('.library-empty p').textContent = '回到即時收看，播放任一頻道後就能截圖或錄影。檔案會直接存入你設定的本機資料夾。';
-      $('.library-empty .solid-action').hidden = false;
-    } else if (!filtered.length) {
-      $('.library-empty h2').textContent = '沒有符合的檔案';
-      $('.library-empty p').textContent = '試試其他關鍵字，或清除目前的檔案類型篩選。';
-      $('.library-empty .solid-action').hidden = true;
-    }
+    renderCaptureLibrary({ captures, filterKind });
   }
 
   async function refreshCaptures() {
@@ -559,12 +462,6 @@
       console.error(error);
       showToast('無法讀取本機擷取檔案。', true);
     }
-  }
-
-  function compactFolder(path) {
-    const parts = String(path || '').split(/[\\/]/).filter(Boolean);
-    if (parts.length < 3) return path || '未設定';
-    return `…/${parts.slice(-2).join('/')}`;
   }
 
   function syncSettingsUI() {
@@ -629,7 +526,10 @@
       if (!event.target.closest('button')) toggleWindowMaximize();
     });
     window.northSignal.onWindowStateChange(renderWindowState);
-    $$('.channel-tab').forEach(button => button.addEventListener('click', () => selectChannel(button.dataset.channel)));
+    $('#channelStrip').addEventListener('click', event => {
+      const button = event.target.closest('button[data-channel]');
+      if (button) selectChannel(button.dataset.channel);
+    });
     $('#startButton').addEventListener('click', startPlayback);
     $('#playButton').addEventListener('click', () => video.paused ? startPlayback() : video.pause());
     $('#retryButton').addEventListener('click', () => { fallbackCount = 0; loadSource(++attemptToken, true); });
@@ -731,14 +631,21 @@
     video.volume = 0.8;
     updateClock();
     setInterval(updateClock, 1000);
-    renderChannel();
     try {
+      const catalog = await window.northSignal.getChannelCatalog();
+      if (!Array.isArray(catalog) || catalog.length === 0) throw new Error('頻道目錄是空的。');
+      channels = Object.fromEntries(catalog.map(channel => [channel.id, channel]));
+      activeChannel = catalog[0].id;
+      renderChannelSelector();
       settings = await window.northSignal.getSettings();
+      if (channels[settings.lastChannel]) activeChannel = settings.lastChannel;
+      renderChannelSelector();
+      renderChannel();
       syncSettingsUI();
       await refreshCaptures();
     } catch (error) {
       console.error(error);
-      showToast('播放器偏好設定無法載入。', true);
+      showToast('播放器資料無法載入，請重新啟動程式。', true);
     }
     updateStatus('待命中', 'idle');
   }

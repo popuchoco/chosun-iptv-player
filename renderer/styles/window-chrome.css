@@ -1,0 +1,28 @@
+/* Frameless Windows chrome, visually joined to the enamel broadcast desk. */
+.app-shell { border: 1px solid #5b482d; }
+.topbar { min-width: 0; height: 52px; padding: 0; background: linear-gradient(90deg, #17140f, #11100e 76%); border-bottom: 1px solid #6b5430; -webkit-app-region: drag; user-select: none; }
+.topbar-left { height: 100%; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 0 20px; -webkit-app-region: drag; }
+.window-app-id { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; color: #f0e4ca; font-size: 11px; letter-spacing: .04em; }
+.window-app-mark { position: relative; width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid #a9833b; border-radius: 2px 8px 2px 8px; color: #e0be65; background: #221a11; box-shadow: inset 0 0 0 2px #100d09; }
+.window-app-mark .icon { width: 14px; height: 14px; }
+.window-app-star { position: absolute; width: 9px; height: 9px; right: -4px; top: -4px; fill: var(--red); stroke: #f0cf76; stroke-width: 1.2; }
+.titlebar-divider { width: 1px; height: 19px; flex: 0 0 auto; background: #514229; }
+.topbar-context { min-width: 0; color: #dfd0ad; }
+.topbar-right { height: 100%; gap: 11px; padding-left: 12px; -webkit-app-region: no-drag; }
+.topbar-right > * { -webkit-app-region: no-drag; }
+.topbar-right .clock { color: #b7a37c; }
+.topbar-right .connection-chip { min-width: 90px; }
+.window-controls { height: 100%; display: flex; flex: 0 0 auto; margin-left: 3px; border-left: 1px solid #493b25; -webkit-app-region: no-drag; }
+.window-control { width: 45px; height: 100%; display: grid; place-items: center; padding: 0; border: 0; border-radius: 0; color: #b7a477; background: transparent; cursor: pointer; transition: color var(--motion-fast), background var(--motion-fast); -webkit-app-region: no-drag; }
+.window-control .icon { width: 14px; height: 14px; stroke-width: 1.6; }
+.window-control:hover { color: #f3dfae; background: #2b2317; }
+.window-control:active { background: #3b2c19; }
+.window-control.window-close:hover { color: white; background: #a72e24; }
+.window-control.window-close:active { background: #c9362c; }
+.window-control:focus-visible { outline: 2px solid var(--amber); outline-offset: -4px; }
+.rail-lower-row { display: flex; align-items: center; gap: 9px; margin-top: 12px; min-width: 0; }
+.settings-gear { display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; flex: 0 0 44px; align-self: center; padding: 0; line-height: 0; border: 1px solid #65502e; border-radius: 2px 10px 2px 10px; color: #d5b967; background: linear-gradient(145deg, #211b12, #14110d); }
+.settings-gear .icon { display: block; width: 20px; height: 20px; margin: 0; color: inherit; }
+.settings-gear:hover { color: #ffe49a; background: #302719; border-color: #b48d42; }
+.settings-gear.active { color: #f6d778; background: #302319; border-color: #b99146; box-shadow: inset 0 1px rgba(243,202,100,.18), inset 2px 0 var(--red); }
+.rail-foot { flex: 1; min-width: 0; margin: 0; }

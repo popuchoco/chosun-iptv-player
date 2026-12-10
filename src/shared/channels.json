@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "channels": [
+    {
+      "id": "kctv",
+      "short": "朝鮮中央台",
+      "name": "朝鮮中央電視台",
+      "english": "KCTV / 中央新聞",
+      "quality": "HD",
+      "monogram": "中",
+      "theme": "central",
+      "sources": [
+        { "label": "Intchoson / index", "url": "https://stream.intchoson.com/kctv/index.m3u8" },
+        { "label": "Intchoson / main stream", "url": "https://stream.intchoson.com/kctv/main_stream.m3u8" },
+        { "label": "Koryo CDN / index", "url": "https://live.koryocdn.org/kctv/index.m3u8" },
+        { "label": "GitHub 記錄 / main stream", "url": "https://tv.intchoson.com/kctv/main_stream.m3u8" }
+      ]
+    },
+    {
+      "id": "ryongnamsan",
+      "short": "龍南山台",
+      "name": "龍南山電視台",
+      "english": "RYONGNAMSAN / 教育文化",
+      "quality": "1080i",
+      "monogram": "龍",
+      "theme": "education",
+      "sources": [
+        { "label": "Koryo CDN / index", "url": "https://live.koryocdn.org/ryongnamsan/index.m3u8" }
+      ]
+    },
+    {
+      "id": "mansudae",
+      "short": "萬壽山台",
+      "name": "萬壽山電視台",
+      "english": "MANSUDAE / 文化節目",
+      "quality": "HD",
+      "monogram": "萬",
+      "theme": "arts",
+      "sources": [
+        { "label": "Koryo CDN / index", "url": "https://live.koryocdn.org/mansudae/index.m3u8" }
+      ]
+    },
+    {
+      "id": "sports",
+      "short": "體育台",
+      "name": "體育電視台",
+      "english": "SPORTS / 體育賽事",
+      "quality": "1080i",
+      "monogram": "體",
+      "theme": "sports",
+      "sources": [
+        { "label": "Koryo CDN / index", "url": "https://live.koryocdn.org/sports/index.m3u8" }
+      ]
+    }
+  ]
+}

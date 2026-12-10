@@ -11,6 +11,7 @@
 ```powershell
 cd "C:\Users\Hsin\Documents\Codex\2026-12-10\new-chat\outputs\kctv-control-room"
 npm install
+npm run check
 npm test
 npm start
 ```
@@ -44,10 +45,24 @@ Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面
 
 ## 專案結構
 
-- `main.cjs`：Electron 主程序、原生資料夾對話框、本機檔案寫入及安全 IPC。
-- `stream-proxy.cjs`：HTTPS HLS 代理、播放清單 URI 重寫、來源主機／路徑白名單。
-- `preload.cjs`：透過 context bridge 僅暴露必要的檔案操作 API。
-- `renderer/`：多視圖 web app、播放與擷取 UI、樣式及本機 HLS 播放器。
-- `DESIGN.md`：跨 Live／擷取庫／設定畫面的設計規格。
+- `main.cjs`：啟動入口；僅將 Electron 依賴注入主程序 bootstrap。
+- `src/main/`：視窗、IPC、app protocol、串流代理、偏好設定和檔案擷取服務，各自維持單一責任。
+- `src/shared/`：經 schema 驗證的頻道目錄；renderer 和主程序都從同一份資料取用。
+- `preload.cjs`：版本化的最小 context-bridge API，不直接暴露 Node 或任意 IPC。
+- `renderer/app.mjs`：畫面協調與播放流程；`renderer/modules/` 負責頻道卡、檔案庫與格式化。
+- `renderer/index.html`、`renderer/styles/`：拆分基礎元件、黑金紅主題、視窗控制、可及性和閱讀性樣式；`styles.css` 為載入入口。
+- `test/`：使用 Node 原生測試工具驗證目錄、設定遷移、擷取、protocol、IPC 邊界及 HLS 代理。
+- `DESIGN.md`、`docs/ARCHITECTURE.md`：產品設計契約和模組維護說明。
 
 主程序以 `northsignal://app` 私有安全 protocol 提供本機 app 資產及同源 HLS 代理；代理只轉送明確列出的 HTTPS 播放來源及其同目錄資源，renderer 使用 `contextIsolation`、sandbox、停用 Node integration 與 restrictive CSP。播放器使用遠端串流資料，但不載入遠端程式碼。
+
+## 驗證與發佈
+
+- `npm run check`：檢查主程序、preload、renderer modules、腳本和測試的 JavaScript 語法，並驗證 4 個頻道記錄。
+- `npm test`：執行離線單元／整合測試；測試使用暫存目錄，不會連接 IPTV。
+- `npm run build:portable`：打包 Windows x64 免安裝版。
+- 發佈前請確認版本同步於 `package.json`、介面版號與串流代理 User-Agent；同步更新 `package-lock.json`，並附上測試結果及第三方授權。
+
+## 設計檢查
+
+實作保留 `DESIGN.md` 定義的工業廣播控制台個性，而不是套入通用 dashboard 範本。檢查依 UI/UX Pro Max 的層級與互動模式、TypeUI Fundamentals 的可讀性／鍵盤／焦點準則，以及 Avoid AI Design 的樣板化特徵掃描執行；細項和目前結果記錄在 `docs/ARCHITECTURE.md`。

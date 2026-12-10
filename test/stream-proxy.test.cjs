@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createStreamProxy, isAllowedUrl, rewriteHlsManifest } = require('../stream-proxy.cjs');
+const { createStreamProxy, isAllowedUrl, rewriteHlsManifest } = require('../src/main/stream-proxy.cjs');
 
 const source = 'https://live.koryocdn.org/ryongnamsan/index.m3u8';
 const appOrigin = 'northsignal://app';

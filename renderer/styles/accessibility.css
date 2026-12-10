@@ -1,0 +1,18 @@
+/* Accessibility pass: keyboard entry, legible focus, and desktop hit targets. */
+.skip-link { position: fixed; z-index: 100; top: 8px; left: 8px; transform: translateY(-160%); padding: 10px 14px; border: 1px solid var(--amber); color: #fff0ce; background: #241c12; font-size: 14px; text-decoration: none; }
+.skip-link:focus { transform: translateY(0); }
+.transport-play, .transport-skip, .transport-icon { min-width: 44px; min-height: 44px; }
+.search-box { min-height: 40px; }
+.capture-card-actions button { min-height: 38px; padding-inline: 10px; }
+:focus-visible { outline-color: #ffe08a; }
+@media (max-width: 1120px) {
+  .rail-lower-row { justify-content: center; }
+  .settings-gear { width: 44px; height: 44px; min-height: 44px; flex-basis: 44px; }
+  .rail-foot { display: none; }
+}
+@media (max-width: 820px) {
+  .window-app-id strong, .titlebar-divider { display: none; }
+  .topbar-left { padding-left: 12px; }
+  .window-control { width: 40px; }
+  .topbar-right { gap: 7px; }
+}

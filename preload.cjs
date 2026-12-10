@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('northSignal', Object.freeze({
+  apiVersion: 1,
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
   toggleMaximizeWindow: () => ipcRenderer.invoke('window:toggle-maximize'),
   closeWindow: () => ipcRenderer.invoke('window:close'),
@@ -11,10 +12,12 @@ contextBridge.exposeInMainWorld('northSignal', Object.freeze({
     ipcRenderer.on('window:state-changed', listener);
     return () => ipcRenderer.removeListener('window:state-changed', listener);
   },
+  getChannelCatalog: () => ipcRenderer.invoke('channels:list'),
   openStream: sourceUrl => ipcRenderer.invoke('stream:open', String(sourceUrl)),
   closeStream: sessionId => ipcRenderer.invoke('stream:close', String(sessionId)),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setAutoFailover: value => ipcRenderer.invoke('settings:set-auto-failover', Boolean(value)),
+  setLastChannel: channelId => ipcRenderer.invoke('settings:set-last-channel', String(channelId)),
   chooseDirectory: kind => ipcRenderer.invoke('settings:choose-directory', kind),
   saveScreenshot: payload => ipcRenderer.invoke('capture:save-screenshot', payload),
   startRecording: payload => ipcRenderer.invoke('capture:start-recording', payload),

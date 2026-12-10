@@ -1,0 +1,60 @@
+/* Readability pass: raise the smallest labels and give symbols a steadier optical center. */
+:root { font-size: 15px; }
+.icon { width: 20px; height: 20px; stroke-width: 1.9; }
+.brand-mark .icon { width: 20px; height: 20px; }
+.brand-copy strong { font-size: 16px; }
+.brand-copy span, .nav-caption, .rail-signal-top, .rail-foot, .version-tag { font-size: 12px; }
+.nav-caption { padding-bottom: 10px; }
+.nav-button { min-height: 48px; }
+.nav-button span:nth-of-type(1) { font-size: 14px; }
+.nav-button .icon { width: 20px; height: 20px; }
+.rail-signal-card { padding: 13px; gap: 7px; }
+.rail-signal-card strong { font-size: 14px; }
+.rail-host { font-size: 11px; }
+.settings-gear .icon { width: 20px; height: 20px; }
+.topbar-context, .clock { font-size: 12px; }
+.connection-chip { min-height: 31px; font-size: 12px; }
+.window-control .icon { width: 16px; height: 16px; }
+.heading-kicker, .heading-meta, #dateText { font-size: 12px; }
+h1 { font-size: 26px; }
+.channel-tab { height: 64px; gap: 11px; padding-inline: 13px; }
+.channel-monogram { width: 40px; height: 40px; font-size: 17px; }
+.channel-tab-copy strong { font-size: 14px; }
+.channel-tab-copy small { font-size: 11px; }
+.monitor-topline { font-size: 12px; }
+#monitorQuality, .monitor-live { font-size: 11px; }
+.standby-label { font-size: 11px; }
+.standby-center h2 { font-size: 20px; }
+.standby-center p, .player-error p, .link-button, .buffering em, .start-button { font-size: 12px; }
+.start-button { min-height: 38px; padding-inline: 16px; }
+.stage-corner { font-size: 9px; }
+.meter-label, .meter-value { font-size: 10px; }
+.meter-hint { font-size: 10px; }
+.transport-play, .transport-skip, .transport-icon { width: 40px; height: 40px; }
+.transport-action, .record-action { min-height: 38px; font-size: 12px; }
+.transport-action .icon, .record-action .icon { width: 18px; height: 18px; }
+.monitor-footer { font-size: 11px; }
+kbd, .footer-format { font-size: 10px; }
+.inspector-kicker, .active-source-top, .source-health, .source-list-header, .destination-heading { font-size: 11px; }
+.inspector-heading h2 { font-size: 18px; }
+.active-source-card > strong { font-size: 13px; }
+.source-address, .source-list-header span:last-child { font-size: 10px; }
+.source-option-copy strong { font-size: 11px; }
+.source-option-copy small { font-size: 10px; }
+.failover-copy strong { font-size: 12px; }
+.failover-copy small, .destination-copy small { font-size: 10px; }
+.small-link, .destination-copy strong { font-size: 11px; }
+.view-subtitle { font-size: 13px; }
+.outline-action, .capture-count-line, .search-box input, .settings-saved { font-size: 12px; }
+.filter-button { font-size: 11px; }
+.capture-type-tag { font-size: 10px; }
+.capture-card-title { font-size: 12px; }
+.capture-card-meta { font-size: 9px; }
+.capture-card-actions button, .library-empty p, .solid-action, .settings-card-heading p, .folder-choose, .settings-footnote, .preference-row small, .source-reference, .about-grid, .about-grid strong, .toast { font-size: 11px; }
+.folder-setting-title strong, .preference-row strong { font-size: 12px; }
+.folder-setting-title small { font-size: 10px; }
+.text-action { font-size: 12px; }
+@media (max-height: 740px) {
+  .view-live { grid-template-rows: 45px auto minmax(0, 1fr); }
+  .channel-tab { height: 56px; }
+}
