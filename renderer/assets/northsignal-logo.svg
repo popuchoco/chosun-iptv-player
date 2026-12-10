@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 112" role="img" aria-labelledby="title">
+  <title id="title">北方訊號</title>
+  <path fill="#c9362c" d="M64 4 77 38 114 40 86 62 95 98 64 78 33 98 42 62 14 40 51 38Z"/>
+  <path d="M9 60h31l10-20 9 38 13-51 12 44 8-16h27" fill="none" stroke="#17120b" stroke-linecap="square" stroke-linejoin="round" stroke-width="9"/>
+  <path d="M9 60h31l10-20 9 38 13-51 12 44 8-16h27" fill="none" stroke="#d9b75f" stroke-linecap="square" stroke-linejoin="round" stroke-width="4.5"/>
+</svg>

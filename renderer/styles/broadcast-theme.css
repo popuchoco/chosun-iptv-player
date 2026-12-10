@@ -5,9 +5,8 @@ body { background-image: linear-gradient(135deg, rgba(200,157,70,.025), transpar
 .app-shell { background: var(--canvas); }
 .rail { background: var(--rail); border-right: 1px solid #4b3b23; box-shadow: inset -1px 0 #18130d; }
 .rail::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: linear-gradient(to bottom, var(--red) 0 18%, var(--amber) 18% 19%, transparent 19% 78%, var(--amber) 78% 79%, var(--red) 79%); }
-.brand-mark { position: relative; width: 37px; height: 37px; overflow: visible; border: 1px solid #b38e45; border-radius: 3px 11px 3px 11px; color: #e5c36d; background: #241b11; box-shadow: inset 0 0 0 3px #120f0b; }
-.brand-mark .icon { position: relative; z-index: 1; width: 19px; height: 19px; }
-.brand-star { position: absolute; z-index: 2; width: 13px; height: 13px; right: -5px; top: -5px; fill: var(--red); stroke: #f0cf78; stroke-width: 1; filter: drop-shadow(0 1px 2px #070605); }
+.brand-mark { position: relative; width: 37px; height: 37px; overflow: visible; padding: 3px; border: 1px solid #b38e45; border-radius: 3px 11px 3px 11px; color: #e5c36d; background: #241b11; box-shadow: inset 0 0 0 3px #120f0b; }
+.brand-mark .brand-logo { display: block; width: 100%; height: 100%; object-fit: contain; }
 .brand-copy strong { color: #f2e5c7; font-family: var(--sans); letter-spacing: .09em; }
 .brand-copy span, .rail-foot, .rail-host, .version-tag { color: var(--rail-muted); }
 .rail-rule { background: linear-gradient(90deg, #966f31, rgba(226,188,98,.12)); }
@@ -81,7 +80,8 @@ body { background-image: linear-gradient(135deg, rgba(200,157,70,.025), transpar
 .standby-graphic { opacity: .25; }
 .standby-graphic span { background: linear-gradient(180deg, transparent, #a77d32 26%, #d14a38 50%, #a77d32 74%, transparent); }
 .standby-center { color: #f0e3c7; }
-.standby-orbit { width: 44px; height: 44px; border: 1px solid #d4ae56; border-radius: 2px 13px 2px 13px; color: #f0d07c; background: rgba(105,37,27,.35); box-shadow: inset 0 0 0 4px rgba(201,54,44,.08), 0 0 0 5px rgba(214,173,80,.05); }
+.standby-orbit { width: 44px; height: 44px; padding: 4px; border: 1px solid #d4ae56; border-radius: 2px 13px 2px 13px; color: #f0d07c; background: rgba(105,37,27,.35); box-shadow: inset 0 0 0 4px rgba(201,54,44,.08), 0 0 0 5px rgba(214,173,80,.05); }
+.standby-orbit .brand-logo { display: block; width: 100%; height: 100%; object-fit: contain; }
 .standby-label { color: #d4b86d; letter-spacing: .13em; }
 .standby-center h2 { color: #f2e3c2; letter-spacing: .08em; }
 .standby-center p { color: #b8a98b; }

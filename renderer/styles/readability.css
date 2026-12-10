@@ -1,7 +1,7 @@
 /* Readability pass: raise the smallest labels and give symbols a steadier optical center. */
 :root { font-size: 15px; }
 .icon { width: 20px; height: 20px; stroke-width: 1.9; }
-.brand-mark .icon { width: 20px; height: 20px; }
+.brand-mark .brand-logo { width: 100%; height: 100%; }
 .brand-copy strong { font-size: 16px; }
 .brand-copy span, .nav-caption, .rail-signal-top, .rail-foot, .version-tag { font-size: 12px; }
 .nav-caption { padding-bottom: 10px; }

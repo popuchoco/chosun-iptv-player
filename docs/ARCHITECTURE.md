@@ -18,6 +18,7 @@ preload.cjs ── versioned contextBridge API ── renderer/app.mjs
                                              └─ modules/formatters.mjs
 
 renderer/styles.css ── styles/{base,broadcast-theme,window-chrome,accessibility,readability}.css
+renderer/assets/northsignal-logo.svg ── shared identity for the rail, title strip, and standby badge
 
 src/shared/channels.json ── validated by channel-catalog.cjs ── main + UI
 ```

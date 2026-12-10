@@ -29,4 +29,4 @@ The Electron window is frameless: the integrated top strip acts as the draggable
 
 ## Signature detail
 
-The brand seal combines a signal trace with a small red-and-brass star. The monitor standby field uses restrained radial print rays and a double calibration frame, evoking a printed broadcast poster without obscuring the eventual video.
+The canonical logo is a five-point signal star: a clean red silhouette crossed by a brass pulse trace, with a narrow dark keyline to keep the trace legible over red. Use the single transparent SVG at `renderer/assets/northsignal-logo.svg` in the rail seal, integrated title strip and standby badge; do not add a second floating star or a glow. The monitor standby field uses restrained radial print rays and a double calibration frame, evoking a printed broadcast poster without obscuring the eventual video.

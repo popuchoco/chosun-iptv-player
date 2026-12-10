@@ -33,3 +33,15 @@ test('dispatches only the local stream route to the proxy handler', async () => 
   const response = await handler(new Request('northsignal://app/__stream/id/target'));
   assert.equal(await response.text(), 'proxied');
 });
+
+test('serves the canonical transparent signal-star logo from the same origin', async () => {
+  const rendererRoot = path.resolve(__dirname, '../renderer');
+  const handler = createAppProtocolHandler({ assetRoot: rendererRoot, streamProxy: { handle: async () => new Response('stream') } });
+  const response = await handler(new Request('northsignal://app/assets/northsignal-logo.svg'));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/svg+xml');
+  const svg = await response.text();
+  assert.match(svg, /viewBox="0 0 128 112"/);
+  assert.match(svg, /fill="#c9362c"/);
+  assert.match(svg, /stroke="#d9b75f"/);
+});

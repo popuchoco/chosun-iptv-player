@@ -50,7 +50,7 @@ Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面
 - `src/shared/`：經 schema 驗證的頻道目錄；renderer 和主程序都從同一份資料取用。
 - `preload.cjs`：版本化的最小 context-bridge API，不直接暴露 Node 或任意 IPC。
 - `renderer/app.mjs`：畫面協調與播放流程；`renderer/modules/` 負責頻道卡、檔案庫與格式化。
-- `renderer/index.html`、`renderer/styles/`：拆分基礎元件、黑金紅主題、視窗控制、可及性和閱讀性樣式；`styles.css` 為載入入口。
+- `renderer/index.html`、`renderer/styles/`、`renderer/assets/`：模組化樣式與透明訊號星徽 SVG，供側欄、標題區和待機牌共用。
 - `test/`：使用 Node 原生測試工具驗證目錄、設定遷移、擷取、protocol、IPC 邊界及 HLS 代理。
 - `DESIGN.md`、`docs/ARCHITECTURE.md`：產品設計契約和模組維護說明。
 
