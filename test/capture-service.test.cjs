@@ -65,7 +65,32 @@ test('opens only registered PNG and WebM captures, not arbitrary files in captur
   await assert.rejects(captures.openCapture(executable), /registered image or recording/);
 });
 
-test('rejects registered captures whose symlink target escapes the configured folder', async t => {
+test('keeps registered captures from previous destination folders in the library', async t => {
+  const { root, preferences, captures } = await fixture();
+  t.after(async () => { await captures.shutdown(); await fs.rm(root, { recursive: true, force: true }); });
+  const screenshot = await captures.saveScreenshot({ filename: 'before.png', channel: 'KCTV', data: new Uint8Array([1, 2, 3]).buffer });
+  const recording = await captures.startRecording({ filename: 'before.webm', channel: 'KCTV' });
+  await captures.writeRecordingChunk({ id: recording.id, data: new Uint8Array([4, 5, 6]).buffer });
+  const completedRecording = await captures.finishRecording(recording.id);
+  const previousScreenshotDir = path.dirname(screenshot.path);
+  const previousRecordingDir = path.dirname(completedRecording.path);
+
+  await preferences.setDirectory('screenshot', path.join(root, 'new-screenshots'));
+  await preferences.setDirectory('recording', path.join(root, 'new-recordings'));
+
+  const items = await captures.listCaptures();
+  assert.equal(items.length, 2);
+  assert.equal(items.find(item => item.kind === 'screenshot').storageDirectory, previousScreenshotDir);
+  assert.equal(items.find(item => item.kind === 'recording').storageDirectory, previousRecordingDir);
+  assert.equal(await captures.openCapture(screenshot.path), true);
+  assert.equal(await captures.openCapture(completedRecording.path), true);
+
+  const latest = await captures.saveScreenshot({ filename: 'after.png', channel: 'KCTV', data: new Uint8Array([7, 8, 9]).buffer });
+  assert.equal(path.dirname(latest.path), path.join(root, 'new-screenshots'));
+  assert.equal((await captures.listCaptures()).length, 3);
+});
+
+test('rejects registered captures whose symlink target escapes the storage folder', async t => {
   const { root, preferences, captures } = await fixture();
   t.after(async () => { await captures.shutdown(); await fs.rm(root, { recursive: true, force: true }); });
   const screenshotDir = preferences.get().screenshotDir;

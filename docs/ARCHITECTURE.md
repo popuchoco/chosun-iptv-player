@@ -29,7 +29,7 @@ src/shared/channels.json ── validated by channel-catalog.cjs ── main + U
 - **IPC** uses named routes and one trusted-origin guard; the renderer cannot provide arbitrary URLs to the proxy or arbitrary disk paths to capture actions. Version display and proxy user-agent use Electron's package version.
 - **Catalog** is versioned data with validation for uniqueness, required display fields, HTTPS playlist URLs, and no URL credentials/custom ports.
 - **Preferences** use a normalized schema and atomic write queue. Older data migrates forward; malformed JSON is preserved as a backup before defaults are written.
-- **Captures** use exclusive filenames, Windows device-name filtering, binary size limits, serialized WebM writes, realpath-based folder checks, and saved-file metadata. Opening/revealing is restricted to registered PNG/WebM captures; recording chunks are streamed to disk rather than accumulated in RAM.
+- **Captures** use exclusive filenames, Windows device-name filtering, binary size limits, serialized WebM writes, realpath-based checks against each item's creation directory, and saved-file metadata. Opening/revealing is restricted to registered PNG/WebM captures; destination changes do not discard still-existing library entries.
 - **Renderer modules** isolate HLS source/failover and MediaRecorder lifecycles for focused testing. The app controller coordinates view state, IPC calls, and navigation. CSS is split by base, product theme, desktop chrome, accessibility, and readability concerns.
 
 ## Change protocol

@@ -19,9 +19,11 @@ function safeFilename(value, extension) {
 }
 
 function recordFor(filePath, kind, channel, size, createdAt = new Date()) {
+  const absolutePath = path.resolve(filePath);
   return {
-    path: filePath,
-    filename: path.basename(filePath),
+    path: absolutePath,
+    storageDirectory: path.dirname(absolutePath),
+    filename: path.basename(absolutePath),
     kind,
     channel: String(channel || 'KCTV').slice(0, 24),
     size: Number(size || 0),
@@ -163,8 +165,8 @@ function createCaptureService({ preferences, shell, fsPromises = fsp, id = rando
     const expectedExtension = isScreenshot ? '.png' : record.kind === 'recording' ? '.webm' : null;
     if (!expectedExtension || path.extname(candidate).toLowerCase() !== expectedExtension) return null;
 
-    const folder = isScreenshot ? settings.screenshotDir : settings.recordingDir;
-    if (!isInsideFolder(folder, candidate)) return null;
+    const folder = path.resolve(record.storageDirectory || path.dirname(candidate));
+    if (!pathsMatch(folder, path.dirname(candidate)) || !isInsideFolder(folder, candidate)) return null;
 
     try {
       const [realFolder, realFile] = await Promise.all([
@@ -202,14 +204,14 @@ function createCaptureService({ preferences, shell, fsPromises = fsp, id = rando
 
   async function revealCapture(filePath) {
     const resolved = await resolveRegisteredCapture(filePath);
-    if (!resolved) throw new Error('Capture is not a registered image or recording inside its configured folder.');
+    if (!resolved) throw new Error('Capture is not a registered image or recording inside its registered storage folder.');
     shell.showItemInFolder(resolved.path);
     return true;
   }
 
   async function openCapture(filePath) {
     const resolved = await resolveRegisteredCapture(filePath);
-    if (!resolved) throw new Error('Capture is not a registered image or recording inside its configured folder.');
+    if (!resolved) throw new Error('Capture is not a registered image or recording inside its registered storage folder.');
     const error = await shell.openPath(resolved.path);
     if (error) throw new Error(error);
     return true;

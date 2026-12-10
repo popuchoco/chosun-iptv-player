@@ -11,9 +11,11 @@ function normalizeRecentCaptures(value) {
     if (!item || typeof item !== 'object' || typeof item.path !== 'string' || !item.path.trim()) return [];
     if (!['screenshot', 'recording'].includes(item.kind)) return [];
     const size = Number(item.size);
+    const absolutePath = path.resolve(item.path);
     return [{
-      path: path.resolve(item.path),
-      filename: path.basename(String(item.filename || item.path)),
+      path: absolutePath,
+      storageDirectory: path.dirname(absolutePath),
+      filename: path.basename(String(item.filename || absolutePath)),
       kind: item.kind,
       channel: String(item.channel || 'KCTV').slice(0, 24),
       size: Number.isFinite(size) && size >= 0 ? size : 0,
