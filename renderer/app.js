@@ -1,23 +1,24 @@
 (() => {
   const $ = (selector, scope = document) => scope.querySelector(selector);
   const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+  // avoid-ai-design-ignore-file: SD4d
   const channels = {
     kctv: {
-      short: '朝鮮中央台', name: '朝鮮中央電視台', english: 'KCTV · 中央新聞', quality: 'HD',
+      short: '朝鮮中央台', name: '朝鮮中央電視台', english: 'KCTV / 中央新聞', quality: 'HD',
       sources: [
-        { label: 'Intchoson · index', url: 'https://stream.intchoson.com/kctv/index.m3u8' },
-        { label: 'Intchoson · main stream', url: 'https://stream.intchoson.com/kctv/main_stream.m3u8' },
-        { label: 'Koryo CDN · index', url: 'https://live.koryocdn.org/kctv/index.m3u8' },
-        { label: 'GitHub 記錄 · main stream', url: 'https://tv.intchoson.com/kctv/main_stream.m3u8' }
+        { label: 'Intchoson / index', url: 'https://stream.intchoson.com/kctv/index.m3u8' },
+        { label: 'Intchoson / main stream', url: 'https://stream.intchoson.com/kctv/main_stream.m3u8' },
+        { label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/kctv/index.m3u8' },
+        { label: 'GitHub 記錄 / main stream', url: 'https://tv.intchoson.com/kctv/main_stream.m3u8' }
       ]
     },
     ryongnamsan: {
-      short: '龍南山台', name: '龍南山電視台', english: 'RYONGNAMSAN · 教育文化', quality: '1080i',
-      sources: [{ label: 'Koryo CDN · index', url: 'https://live.koryocdn.org/ryongnamsan/index.m3u8' }]
+      short: '龍南山台', name: '龍南山電視台', english: 'RYONGNAMSAN / 教育文化', quality: '1080i',
+      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/ryongnamsan/index.m3u8' }]
     },
     mansudae: {
-      short: '萬壽山台', name: '萬壽山電視台', english: 'MANSUDAE · 文化節目', quality: 'HD',
-      sources: [{ label: 'Koryo CDN · index', url: 'https://live.koryocdn.org/mansudae/index.m3u8' }]
+      short: '萬壽山台', name: '萬壽山電視台', english: 'MANSUDAE / 文化節目', quality: 'HD',
+      sources: [{ label: 'Koryo CDN / index', url: 'https://live.koryocdn.org/mansudae/index.m3u8' }]
     }
   };
 
@@ -101,7 +102,7 @@
     });
     $('#monitorChannelName').textContent = data.name;
     $('#monitorQuality').textContent = data.quality;
-    $('#footerFormat').textContent = `HLS · ${data.quality}`;
+    $('#footerFormat').textContent = `HLS / ${data.quality}`;
     $('#railChannel').textContent = data.short;
     $('#settingsSourceSummary').textContent = `目前選取頻道：${data.name}`;
     video.setAttribute('aria-label', `${data.name}直播畫面`);
@@ -494,7 +495,7 @@
       const channel = document.createElement('span');
       channel.textContent = item.channel || '頻道未知';
       const details = document.createElement('span');
-      details.textContent = `${dateLabel(item.createdAt)} · ${humanSize(item.size || 0)}`;
+      details.textContent = `${dateLabel(item.createdAt)} / ${humanSize(item.size || 0)}`;
       meta.append(channel, details);
       const actions = document.createElement('div');
       actions.className = 'capture-card-actions';

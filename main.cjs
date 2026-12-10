@@ -346,7 +346,7 @@ function createWindow() {
     icon: path.join(__dirname, 'assets', 'northsignal.ico'),
     show: false,
     title: '北方訊號｜朝鮮 IPTV 播放器',
-    backgroundColor: '#e9eeea',
+    backgroundColor: '#11100e',
     autoHideMenuBar: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

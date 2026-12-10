@@ -2,21 +2,26 @@
 
 ## Product direction
 
-Treat the app like a small broadcast receiving desk, not a long streaming-site page. Keep the **live monitor** as the home view and move saved captures and configuration to separate in-window views. A dark evergreen instrument rail frames a cool, paper-grey work surface; the actual picture stays in a quiet black monitor well. Reserve signal amber for connection/selection and vermilion for recording. The signature detail is the narrow broadcast-meter line above the live transport, not extra dashboard decoration.
+Treat the app as a modern public-broadcast receiving desk with the graphic language of an industrial signal room and a worker-poster print shop. It should feel made of black enamel, brass calibration marks, and red on-air lamps—not a generic video dashboard. Keep the layout compact and operational; use poster-like geometry only in the channel selector, signal monitor, and brand seal. Red is reserved for live/record states and a few structural marks; brass carries active selection and the controls. Preserve a quiet black picture well so broadcast content stays dominant.
 
 ## Shared tokens
 
-- App canvas: `#E9EEEA`; elevated surface: `#F7F9F6`; ink: `#182622`; secondary ink: `#56645E`.
-- Navigation: `#182723`; active navigation: `#DCE8DE`; signal teal: `#286B5D`.
-- Signal amber: `#BD9348`; record vermilion: `#C74C3B`; monitor black: `#080C0B`.
-- Type: system UI stack first (`Microsoft JhengHei UI`, `Noto Sans TC`, `Segoe UI`); tabular digits for clocks and durations.
-- Rhythm: 4/8 px increments; 8–12 px compact control radii; 18 px card radius only for major surfaces.
-- Motion: state feedback only, 140–200 ms; honor `prefers-reduced-motion`.
+- Canvas: `#11100E`; raised work surfaces: `#191612` and `#211C16`; black display well: `#080706`.
+- Primary text: warm ivory `#F0E6D1`; secondary text: `#B4A58A`; quiet labels: `#9A8A6D`.
+- Enamel rail: `#0A0908`; panel edge: `#51452F`; brass edge/highlight: `#C6A253` / `#E1BC62`.
+- Signal red: `#C9362C`; red-brown backing: `#351C18`. Red marks live/record and the vertical rail; brass marks selection and instrument trim.
+- Type: Bahnschrift for industrial display labels, Microsoft JhengHei UI / Noto Sans TC fallbacks for Traditional Chinese; Cascadia Mono for values and timestamps.
+- Shape: low radii, clipped/asymmetric panel corners, double-line monitor frame, and thin calibrated borders. Avoid generic pill-shaped cards.
+- Motion: 140–200 ms state feedback; retain `prefers-reduced-motion`. Keyboard focus uses a high-contrast brass outline.
 
 ## View structure
 
-- **Live**: frequency/channel choices, large picture area, transport, source/failover inspector. Fits the app window without page-level scrolling at the default size.
-- **Captures**: searchable screenshot/recording shelf with open and reveal actions.
-- **Settings**: two-column storage and source controls; native directory chooser paths are shown in full.
+- **Live**: channel selector, black monitor well, playback transport, and source inspector. Preserve space for the video; decorate the bezel rather than the picture.
+- **Captures**: searchable screenshot/recording shelf with open and reveal actions. Use the same enamel surfaces and brass/red image treatments.
+- **Settings**: storage and playback controls in dark framed panels, with readable paths and secondary explanatory copy.
 
-All views share the same rail, header, tokens, status language, and focus treatment. On narrow windows, the rail collapses to icon-first navigation and the inspector moves below the monitor.
+All views share the same rail, topbar, tokens, statuses, and focus treatment. On narrow windows, the rail collapses to icon-first navigation and the inspector moves below the monitor. Do not use color as the sole status cue; retain text labels and accessible control names.
+
+## Signature detail
+
+The brand seal combines a signal trace with a small red-and-brass star. The monitor standby field uses restrained radial print rays and a double calibration frame, evoking a printed broadcast poster without obscuring the eventual video.

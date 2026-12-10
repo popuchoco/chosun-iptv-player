@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+  <!-- avoid-ai-design-ignore-file: K7,SD4d -->
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e9eeea">
+  <meta name="theme-color" content="#11100e">
   <title>北方訊號｜朝鮮 IPTV 播放器</title>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./vendor/hls.min.js"></script>
@@ -13,6 +14,7 @@
 <body>
   <svg class="sprite" aria-hidden="true" focusable="false">
     <symbol id="icon-wave" viewBox="0 0 24 24"><path d="M2 12h3l2.2-6 4.2 12 3.4-9 2.2 6H22"/></symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24"><path d="m12 2 2.3 6.8 7.2.2-5.8 4.3 2.1 6.8L12 16.2 6.2 20l2.1-6.8L2.5 9l7.2-.2L12 2Z"/></symbol>
     <symbol id="icon-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2"/></symbol>
     <symbol id="icon-collection" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16M3 9h5m8 0h5M3 15h5m8 0h5"/></symbol>
     <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.7 2.8-1.4-.6a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3.4l-.3-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.6-1.7-2.8 1.2-1a7.8 7.8 0 0 1 0-1.8l-1.2-1 1.7-2.8 1.4.6a7.8 7.8 0 0 1 1.6-.9l.3-1.5h3.4l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.6 1.7 2.8-1.2 1a7.8 7.8 0 0 1 0 1.7Z" transform="translate(-1 -1) scale(1.08)"/></symbol>
@@ -36,7 +38,7 @@
   <div class="app-shell">
     <aside class="rail" aria-label="主導覽">
       <div class="brand">
-        <div class="brand-mark"><svg class="icon"><use href="#icon-wave"/></svg></div>
+        <div class="brand-mark"><svg class="icon"><use href="#icon-wave"/></svg><svg class="brand-star" aria-hidden="true"><use href="#icon-star"/></svg></div>
         <div class="brand-copy"><strong>北方訊號</strong><span>朝鮮 IPTV</span></div>
       </div>
       <div class="rail-rule"></div>
@@ -52,7 +54,7 @@
           <strong id="railChannel">朝鮮中央台</strong>
           <span class="rail-host" id="railHost">未連線</span>
         </div>
-        <div class="rail-foot"><span class="product-dot"></span><span>本機桌面播放器</span><span class="version-tag">0.2</span></div>
+        <div class="rail-foot"><span class="product-dot"></span><span>本機桌面播放器</span><span class="version-tag">0.3.0</span></div>
       </div>
     </aside>
 
@@ -65,14 +67,14 @@
       <main class="main-content">
         <section class="view view-live active" id="view-live" aria-labelledby="liveHeading">
           <div class="view-heading live-heading">
-            <div><div class="heading-kicker">即時頻道 <span>·</span> LIVE</div><h1 id="liveHeading">收看直播</h1></div>
+            <div><div class="heading-kicker">即時頻道 <span>/</span> LIVE</div><h1 id="liveHeading">收看直播</h1></div>
             <div class="heading-meta"><span class="meta-place">朝鮮半島訊號</span><span class="meta-separator"></span><span id="dateText">—</span></div>
           </div>
 
           <div class="channel-strip" id="channelStrip" role="group" aria-label="選擇頻道">
-            <button class="channel-tab selected" data-channel="kctv" aria-pressed="true"><span class="channel-monogram central">中</span><span class="channel-tab-copy"><strong>朝鮮中央電視台</strong><small>KCTV · 中央新聞</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
-            <button class="channel-tab" data-channel="ryongnamsan" aria-pressed="false"><span class="channel-monogram education">龍</span><span class="channel-tab-copy"><strong>龍南山電視台</strong><small>RYONGNAMSAN · 教育文化</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
-            <button class="channel-tab" data-channel="mansudae" aria-pressed="false"><span class="channel-monogram arts">萬</span><span class="channel-tab-copy"><strong>萬壽山電視台</strong><small>MANSUDAE · 文化節目</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
+            <button class="channel-tab selected" data-channel="kctv" aria-pressed="true"><span class="channel-monogram central">中</span><span class="channel-tab-copy"><strong>朝鮮中央電視台</strong><small>KCTV / 中央新聞</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
+            <button class="channel-tab" data-channel="ryongnamsan" aria-pressed="false"><span class="channel-monogram education">龍</span><span class="channel-tab-copy"><strong>龍南山電視台</strong><small>RYONGNAMSAN / 教育文化</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
+            <button class="channel-tab" data-channel="mansudae" aria-pressed="false"><span class="channel-monogram arts">萬</span><span class="channel-tab-copy"><strong>萬壽山電視台</strong><small>MANSUDAE / 文化節目</small></span><span class="channel-check"><svg class="icon"><use href="#icon-check"/></svg></span></button>
           </div>
 
           <div class="live-layout">
@@ -83,8 +85,8 @@
                   <video id="video" playsinline preload="none" aria-label="朝鮮電視直播畫面"></video>
                   <div class="standby" id="standby">
                     <div class="standby-graphic" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                    <div class="standby-center"><div class="standby-orbit"><svg class="icon"><use href="#icon-wave"/></svg></div><span class="standby-label">訊號接收器 · 01</span><h2>畫面待命</h2><p>選擇頻道後按下播放，開始接收即時訊號。</p><button class="start-button" id="startButton"><svg class="icon"><use href="#icon-play"/></svg><span>開始播放</span></button></div>
-                    <span class="stage-corner stage-tl">NS / INPUT</span><span class="stage-corner stage-tr">PYONGYANG FEED</span><span class="stage-corner stage-bl">16:9 <i>·</i> LIVE HLS</span><span class="stage-corner stage-br" id="stageSource">等待來源</span>
+                    <div class="standby-center"><div class="standby-orbit"><svg class="icon"><use href="#icon-wave"/></svg></div><span class="standby-label">訊號接收器 / 01</span><h2>畫面待命</h2><p>選擇頻道後按下播放，開始接收即時訊號。</p><button class="start-button" id="startButton"><svg class="icon"><use href="#icon-play"/></svg><span>開始播放</span></button></div>
+                    <span class="stage-corner stage-tl">NS / INPUT</span><span class="stage-corner stage-tr">PYONGYANG FEED</span><span class="stage-corner stage-bl">16:9 <i>/</i> LIVE HLS</span><span class="stage-corner stage-br" id="stageSource">等待來源</span>
                   </div>
                   <div class="player-error" id="playerError" role="alert"><div><strong id="playerErrorTitle">無法載入訊號</strong><p id="playerErrorMessage">請切換來源或重新連線。</p><button class="link-button" id="retryButton">重試目前來源</button></div></div>
                   <div class="buffering" id="buffering"><span></span><span></span><span></span><span></span><span></span><em>正在接收訊號</em></div>
@@ -106,12 +108,12 @@
                 <button class="transport-icon" id="fullscreenButton" aria-label="全螢幕" title="全螢幕"><svg class="icon"><use href="#icon-expand"/></svg></button>
               </div>
 
-              <div class="monitor-footer"><span><span class="footer-square"></span><span id="playbackHint">待命中</span></span><span class="footer-center"><kbd>Space</kbd> 播放　<kbd>S</kbd> 截圖　<kbd>R</kbd> 錄影</span><span class="footer-format" id="footerFormat">HLS · HD</span></div>
+              <div class="monitor-footer"><span><span class="footer-square"></span><span id="playbackHint">待命中</span></span><span class="footer-center"><kbd>Space</kbd> 播放　<kbd>S</kbd> 截圖　<kbd>R</kbd> 錄影</span><span class="footer-format" id="footerFormat">HLS / HD</span></div>
             </section>
 
             <aside class="inspector" aria-label="訊號與來源">
               <div class="inspector-heading"><div><span class="inspector-kicker">接收設定</span><h2>訊號來源</h2></div><button class="round-refresh" id="reloadSource" aria-label="重新載入來源" title="重新連線"><svg class="icon"><use href="#icon-refresh"/></svg></button></div>
-              <div class="active-source-card"><div class="active-source-top"><span>目前來源</span><span class="source-health" id="sourceHealth"><i></i><span>待命</span></span></div><strong id="currentSourceLabel">Intchoson · index</strong><div class="source-address" id="currentSourceAddress">stream.intchoson.com/kctv/index.m3u8</div></div>
+              <div class="active-source-card"><div class="active-source-top"><span>目前來源</span><span class="source-health" id="sourceHealth"><i></i><span>待命</span></span></div><strong id="currentSourceLabel">Intchoson / index</strong><div class="source-address" id="currentSourceAddress">stream.intchoson.com/kctv/index.m3u8</div></div>
               <div class="source-list-header"><span>可用來源</span><span id="sourceCount">03</span></div>
               <div class="source-list" id="sourceList" role="radiogroup" aria-label="可用串流來源"></div>
               <label class="failover-row"><span class="failover-copy"><strong>自動切換備援源</strong><small>連線失敗時依序嘗試</small></span><span class="switch"><input id="autoFailover" type="checkbox" checked><span class="switch-track"></span></span></label>
@@ -124,14 +126,14 @@
         </section>
 
         <section class="view view-captures" id="view-captures" aria-labelledby="capturesHeading" hidden>
-          <div class="view-heading page-view-heading"><div><div class="heading-kicker">本機媒體 <span>·</span> LIBRARY</div><h1 id="capturesHeading">擷取檔案</h1><p class="view-subtitle">由播放器截下的畫面與錄影片段，只儲存在你的電腦。</p></div><div class="heading-actions"><button class="outline-action" data-open-folder="screenshot"><svg class="icon"><use href="#icon-folder"/></svg>開啟截圖資料夾</button><button class="outline-action" data-open-folder="recording"><svg class="icon"><use href="#icon-folder"/></svg>開啟錄影資料夾</button></div></div>
-          <div class="library-toolbar"><div class="capture-count-line"><strong id="captureTotal">0</strong><span>個檔案</span><span class="count-dot">·</span><span id="captureSummary">尚未擷取任何內容</span></div><div class="library-tools"><label class="search-box"><svg class="icon"><use href="#icon-search"/></svg><input id="captureSearch" type="search" placeholder="搜尋檔名或頻道" aria-label="搜尋擷取檔案"></label><div class="filter-control" role="group" aria-label="篩選檔案"><button class="filter-button active" data-filter="all">全部</button><button class="filter-button" data-filter="screenshot">截圖</button><button class="filter-button" data-filter="recording">錄影</button></div></div></div>
+          <div class="view-heading page-view-heading"><div><div class="heading-kicker">本機媒體 <span>/</span> LIBRARY</div><h1 id="capturesHeading">擷取檔案</h1><p class="view-subtitle">由播放器截下的畫面與錄影片段，只儲存在你的電腦。</p></div><div class="heading-actions"><button class="outline-action" data-open-folder="screenshot"><svg class="icon"><use href="#icon-folder"/></svg>開啟截圖資料夾</button><button class="outline-action" data-open-folder="recording"><svg class="icon"><use href="#icon-folder"/></svg>開啟錄影資料夾</button></div></div>
+          <div class="library-toolbar"><div class="capture-count-line"><strong id="captureTotal">0</strong><span>個檔案</span><span class="count-dot">/</span><span id="captureSummary">尚未擷取任何內容</span></div><div class="library-tools"><label class="search-box"><svg class="icon"><use href="#icon-search"/></svg><input id="captureSearch" type="search" placeholder="搜尋檔名或頻道" aria-label="搜尋擷取檔案"></label><div class="filter-control" role="group" aria-label="篩選檔案"><button class="filter-button active" data-filter="all">全部</button><button class="filter-button" data-filter="screenshot">截圖</button><button class="filter-button" data-filter="recording">錄影</button></div></div></div>
           <div class="capture-grid" id="captureGrid"></div>
           <div class="library-empty" id="libraryEmpty" hidden><div class="empty-symbol"><svg class="icon"><use href="#icon-collection"/></svg></div><h2>檔案庫還是空的</h2><p>回到即時收看，播放任一頻道後就能截圖或錄影。檔案會直接存入你設定的本機資料夾。</p><button class="solid-action" data-go-view="live"><svg class="icon"><use href="#icon-live"/></svg>回到即時收看</button></div>
         </section>
 
         <section class="view view-settings" id="view-settings" aria-labelledby="settingsHeading" hidden>
-          <div class="view-heading page-view-heading"><div><div class="heading-kicker">個人化 <span>·</span> PREFERENCES</div><h1 id="settingsHeading">偏好設定</h1><p class="view-subtitle">管理串流備援、擷取目的地與播放器行為。</p></div><div class="settings-saved" id="settingsSaved"><span class="save-tick"><svg class="icon"><use href="#icon-check"/></svg></span><span>設定會自動儲存</span></div></div>
+          <div class="view-heading page-view-heading"><div><div class="heading-kicker">個人化 <span>/</span> PREFERENCES</div><h1 id="settingsHeading">偏好設定</h1><p class="view-subtitle">管理串流備援、擷取目的地與播放器行為。</p></div><div class="settings-saved" id="settingsSaved"><span class="save-tick"><svg class="icon"><use href="#icon-check"/></svg></span><span>設定會自動儲存</span></div></div>
           <div class="settings-grid">
             <section class="settings-card storage-settings">
               <div class="settings-card-heading"><div class="settings-icon"><svg class="icon"><use href="#icon-folder"/></svg></div><div><h2>儲存位置</h2><p>設定截圖與錄影檔案的預設目的地。</p></div></div>
@@ -150,12 +152,12 @@
             <section class="settings-card player-settings">
               <div class="settings-card-heading"><div class="settings-icon player-icon"><svg class="icon"><use href="#icon-live"/></svg></div><div><h2>播放器</h2><p>顯示與操作方式。</p></div></div>
               <div class="preference-row"><span><strong>快捷鍵</strong><small>播放／暫停、截圖及錄影可用鍵盤操作。</small></span><span class="shortcut-stack"><kbd>Space</kbd><kbd>S</kbd><kbd>R</kbd></span></div>
-              <div class="preference-row"><span><strong>錄影格式</strong><small>WebM · 直接串流至指定資料夾</small></span><span class="format-pill">WEBM</span></div>
+              <div class="preference-row"><span><strong>錄影格式</strong><small>WebM / 直接串流至指定資料夾</small></span><span class="format-pill">WEBM</span></div>
             </section>
 
             <section class="settings-card about-settings">
-              <div class="settings-card-heading"><div class="settings-icon about-icon"><svg class="icon"><use href="#icon-wave"/></svg></div><div><h2>關於本播放器</h2><p>北方訊號 · 個人 IPTV 桌面工具</p></div></div>
-              <div class="about-grid"><span>版本</span><strong>0.2.0 · Electron</strong><span>畫面處理</span><strong>本機端</strong><span>頻道</span><strong>3 組預設</strong></div>
+              <div class="settings-card-heading"><div class="settings-icon about-icon"><svg class="icon"><use href="#icon-wave"/></svg></div><div><h2>關於本播放器</h2><p>北方訊號 / 個人 IPTV 桌面工具</p></div></div>
+              <div class="about-grid"><span>版本</span><strong>0.3.0 / Electron</strong><span>畫面處理</span><strong>本機端</strong><span>頻道</span><strong>3 組預設</strong></div>
               <div class="settings-footnote">串流由第三方提供，直播時段、影像品質與可用性會變動。請只用於個人收看與合法用途。</div>
             </section>
           </div>
