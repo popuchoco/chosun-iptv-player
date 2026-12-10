@@ -63,11 +63,11 @@ function rewriteHlsManifest(manifest, upstreamUrl, sessionId, appOrigin, roots) 
   }).join('\n');
 }
 
-function requestUpstream(value, request, roots, redirects = 0) {
+function requestUpstream(value, request, roots, redirects = 0, version = 'development') {
   const url = normalizeUrl(value);
   if (!isAllowedUrl(url.href, roots)) return Promise.reject(new Error('串流資源超出允許的來源路徑。'));
   const headers = {
-    'user-agent': 'NorthSignal/0.4.0',
+    'user-agent': `NorthSignal/${version}`,
     accept: request.headers.get('accept') || '*/*',
     'accept-encoding': 'identity'
   };
@@ -88,7 +88,7 @@ function requestUpstream(value, request, roots, redirects = 0) {
         try { next = new URL(location, url).href; }
         catch { return reject(new Error('串流來源重新導向網址無效。')); }
         if (!isAllowedUrl(next, roots)) return reject(new Error('串流來源重新導向至未允許的主機或路徑。'));
-        requestUpstream(next, request, roots, redirects + 1).then(resolve, reject);
+        requestUpstream(next, request, roots, redirects + 1, version).then(resolve, reject);
         return;
       }
       const abortResponse = () => response.destroy(new Error('串流請求已取消。'));
@@ -190,9 +190,10 @@ async function readSmallBody(response, limit = MAX_PLAYLIST_BYTES) {
   return Buffer.concat(chunks, size);
 }
 
-function createStreamProxy({ appOrigin, allowedSources }) {
+function createStreamProxy({ appOrigin, allowedSources, version = 'development' }) {
   const sourceSet = new Set(allowedSources.map(source => normalizeUrl(source).href));
   const sourceRoots = new Map([...sourceSet].map(source => [source, rootForSource(source)]));
+  const userAgentVersion = String(version).replace(/[^\w.+-]/g, '').slice(0, 40) || 'development';
   const sessions = new Map();
 
   function pruneSessions() {
@@ -247,7 +248,7 @@ function createStreamProxy({ appOrigin, allowedSources }) {
     if (!session.closed) session.expiresAt = Date.now() + SESSION_IDLE_MS;
 
     try {
-      const result = await requestUpstream(upstreamUrl, request, roots);
+      const result = await requestUpstream(upstreamUrl, request, roots, 0, userAgentVersion);
       const contentType = String(result.response.headers['content-type'] || '').toLowerCase();
       const isManifest = /mpegurl|vnd\.apple\.mpegurl/.test(contentType) || /\.m3u8$/i.test(new URL(result.url).pathname);
       if (isManifest && result.status >= 200 && result.status < 300 && request.method === 'GET') {

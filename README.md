@@ -6,7 +6,7 @@
 
 介面以黑色搪瓷、黃銅刻度與訊號紅為主。訊號星徽以同一份透明 SVG 用於側欄、整合式標題列與待機畫面，維持產品識別一致。
 
-> **目前版本：** `0.4.0`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
+> **目前版本：** `0.4.1`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
 
 ## 目錄
 
@@ -86,7 +86,7 @@ npm start
 npm run build:portable
 ```
 
-產物位於 `release/North-Signal-0.4.0-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
+產物位於 `release/North-Signal-0.4.1-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
 
 ### 未封裝目錄（開發／檢查用）
 
@@ -119,7 +119,7 @@ npm run build:dir
 - Preload 只暴露播放器所需的窄介面，不暴露任意 IPC、檔案系統或通用命令執行能力。
 - IPC 檢查呼叫來源必須是本機 `northsignal://app`。
 - 串流代理只接受目錄列出的 HTTPS HLS 來源，並限制重導向及播放清單中的子資源路徑。
-- 擷取檔案使用獨佔檔名建立並限制資料大小；開啟檔案或顯示位置只允許已設定資料夾或已登錄的擷取項目。
+- 擷取檔案使用獨佔檔名建立並限制資料大小；開啟或顯示位置只允許檔案庫登錄的 PNG／WebM，並以實際解析路徑檢查設定資料夾邊界，拒絕 symlink 逃逸。
 
 ## 專案結構
 
@@ -139,8 +139,13 @@ src/
     channels.json                內建頻道與來源資料
     channel-catalog.cjs          頻道目錄 schema 驗證
 renderer/
-  app.mjs                        畫面狀態、播放流程與 IPC 協調
-  modules/                       頻道卡、檔案庫與格式化工具
+  app.mjs                        畫面狀態、導航與 IPC 協調
+  modules/
+    playback-controller.mjs      HLS 播放、來源切換與備援狀態
+    recording-controller.mjs     MediaRecorder、寫入佇列與錄影生命週期
+    channel-selector.mjs         頻道選擇器
+    capture-library.mjs          擷取檔案庫
+    formatters.mjs               日期、時間與檔案大小格式
   styles/                        基礎、主題、視窗、可及性與閱讀性樣式
   assets/northsignal-logo.svg    共用訊號星徽
 test/                            Node.js 原生測試
@@ -156,9 +161,9 @@ npm run validate:catalog
 npm test
 ```
 
-- `npm run check`：檢查 JavaScript 語法及四組頻道資料。
+- `npm run check`：檢查 JavaScript 語法及頻道目錄；目錄至少需包含一組有效頻道。
 - `npm run validate:catalog`：單獨驗證頻道 schema 與來源格式。
-- `npm test`：使用 Node.js 內建測試工具執行離線測試，涵蓋目錄、設定遷移、截圖／錄影寫入、資產 protocol、IPC 信任來源和 HLS URI 重寫；不需連線至 IPTV。
+- `npm test`：使用 Node.js 內建測試工具執行離線測試，涵蓋設定遷移、檔案路徑／symlink 防護、串流代理競態與 session 上限、播放備援、錄影防重入、IPC 信任來源和 HLS URI 重寫；不需連線至 IPTV。
 
 ## 已知限制與疑難排解
 

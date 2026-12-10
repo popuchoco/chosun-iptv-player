@@ -13,7 +13,7 @@ const APP_ORIGIN = `${APP_SCHEME}://app`;
 function startDesktopApp(electron, projectRoot = path.resolve(__dirname, '../..')) {
   const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, shell } = electron;
   const appAssets = path.join(projectRoot, 'renderer');
-  const streamProxy = createStreamProxy({ appOrigin: APP_ORIGIN, allowedSources: allowedStreamUrls });
+  const streamProxy = createStreamProxy({ appOrigin: APP_ORIGIN, allowedSources: allowedStreamUrls, version: app.getVersion() });
   const preferences = createPreferencesStore({ app, channelIds: channels.map(channel => channel.id) });
   const captures = createCaptureService({ preferences, shell });
   let shutdownPromise = null;
@@ -28,7 +28,7 @@ function startDesktopApp(electron, projectRoot = path.resolve(__dirname, '../..'
   app.whenReady().then(async () => {
     await preferences.load();
     protocol.handle(APP_SCHEME, createAppProtocolHandler({ assetRoot: appAssets, streamProxy }));
-    registerIpcHandlers({ ipcMain, BrowserWindow, dialog, preferences, captures, streamProxy, channels, appOrigin: APP_ORIGIN });
+    registerIpcHandlers({ app, ipcMain, BrowserWindow, dialog, preferences, captures, streamProxy, channels, appOrigin: APP_ORIGIN });
     Menu.setApplicationMenu(null);
 
     const createWindow = () => createMainWindow({ BrowserWindow, screen, appOrigin: APP_ORIGIN, projectRoot });

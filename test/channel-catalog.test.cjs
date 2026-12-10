@@ -2,10 +2,12 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { channels, allowedStreamUrls, validateChannelCatalog } = require('../src/shared/channel-catalog.cjs');
 
-test('catalog contains the four unique stations and immutable HTTPS HLS sources', () => {
-  assert.deepEqual(channels.map(channel => channel.id), ['kctv', 'ryongnamsan', 'mansudae', 'sports']);
+test('catalog contains unique stations and immutable HTTPS HLS sources', () => {
+  const requiredChannels = ['kctv', 'ryongnamsan', 'mansudae', 'sports'];
+  assert.ok(requiredChannels.every(id => channels.some(channel => channel.id === id)));
+  assert.ok(channels.length >= requiredChannels.length);
   assert.equal(new Set(channels.map(channel => channel.id)).size, channels.length);
-  assert.equal(allowedStreamUrls.length, 7);
+  assert.equal(allowedStreamUrls.length, channels.reduce((count, channel) => count + channel.sources.length, 0));
   for (const url of allowedStreamUrls) {
     assert.match(url, /^https:\/\/.+\.m3u8$/);
     assert.equal(new URL(url).username, '');

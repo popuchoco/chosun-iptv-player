@@ -10,8 +10,9 @@ function isTrustedSender(event, appOrigin) {
   }
 }
 
-function registerIpcHandlers({ ipcMain, BrowserWindow, dialog, preferences, captures, streamProxy, channels, appOrigin }) {
+function registerIpcHandlers({ app, ipcMain, BrowserWindow, dialog, preferences, captures, streamProxy, channels, appOrigin }) {
   const routes = {
+    'app:version': () => app.getVersion(),
     'channels:list': () => channels.map(channel => ({ ...channel, sources: channel.sources.map(source => ({ ...source })) })),
 
     'window:minimize': event => BrowserWindow.fromWebContents(event.sender)?.minimize(),

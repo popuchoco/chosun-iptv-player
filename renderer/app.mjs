@@ -517,8 +517,14 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
     updateClock();
     setInterval(updateClock, 1000);
     try {
-      const catalog = await window.northSignal.getChannelCatalog();
+      const [catalog, version] = await Promise.all([
+        window.northSignal.getChannelCatalog(),
+        window.northSignal.getAppVersion()
+      ]);
       if (!Array.isArray(catalog) || catalog.length === 0) throw new Error('頻道目錄是空的。');
+      $('#versionTag').textContent = version;
+      $('#aboutVersion').textContent = `${version} / Electron`;
+      $('#aboutChannelCount').textContent = `${catalog.length} 組預設`;
       channels = Object.fromEntries(catalog.map(channel => [channel.id, channel]));
       activeChannel = catalog[0].id;
       renderChannelSelector();

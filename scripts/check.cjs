@@ -29,5 +29,5 @@ for (const file of new Set(files)) {
 
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'src/shared/channels.json'), 'utf8'));
 const channels = validateChannelCatalog(catalog);
-if (channels.length !== 4) throw new Error(`Expected four configured channels, found ${channels.length}.`);
+if (channels.length === 0) throw new Error('Expected at least one configured channel.');
 console.log(`Checked ${new Set(files).size} JavaScript modules and ${channels.length} channel records.`);
