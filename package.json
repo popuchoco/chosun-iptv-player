@@ -13,7 +13,7 @@
   "bugs": {
     "url": "https://github.com/popuchoco/chosun-iptv-player/issues"
   },
-  "license": "UNLICENSED",
+  "license": "MPL-2.0",
   "scripts": {
     "copy:vendor": "node scripts/copy-vendor.cjs",
     "check": "node scripts/check.cjs",

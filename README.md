@@ -168,8 +168,6 @@ npm test
 - **無法錄影：** 先播放並等待畫面載入；確認可用磁碟空間與錄影資料夾寫入權限。若 Electron／Chromium 環境不支援 `MediaRecorder`，錄影功能將回報不支援。
 - **檔案庫找不到檔案：** 檔案庫顯示最近登錄且仍存在的檔案；搬移或刪除檔案後，可重新整理檔案庫或確認檔案位置。
 
-## 設計與授權
+## 授權與第三方通知
 
-介面以 [`DESIGN.md`](DESIGN.md) 為視覺契約，並依 UI/UX Pro Max、TypeUI Fundamentals、Avoid AI Design 準則檢視層級、可讀性、鍵盤操作與設計一致性；檢查記錄見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
-
-專案 `package.json` 目前標示為 `UNLICENSED`，尚未附上專案本身的開源授權。隨附 hls.js 授權與第三方資訊見 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+本專案原始碼依 **Mozilla Public License 2.0（MPL-2.0）** 授權，完整條文見 [`LICENSE`](LICENSE)。第三方套件各自保留其授權；hls.js 與建置相依套件的版本／授權資訊見 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
