@@ -1,6 +1,8 @@
-import { compactFolder, dateLabel, filenameTime, formatTime, humanSize } from './modules/formatters.mjs';
+import { compactFolder, filenameTime, formatTime } from './modules/formatters.mjs';
 import { createChannelSelector } from './modules/channel-selector.mjs';
 import { renderCaptureLibrary } from './modules/capture-library.mjs';
+import { createRecordingController } from './modules/recording-controller.mjs';
+import { createPlaybackController } from './modules/playback-controller.mjs';
 
 (() => {
   const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -13,26 +15,14 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
   const toast = $('#toast');
   const playerError = $('#playerError');
   let activeChannel = 'kctv';
-  let sourceIndex = 0;
-  let hls = null;
-  let activeStreamSession = null;
-  let attemptToken = 0;
-  let fallbackCount = 0;
-  let hasStarted = false;
   let settings = null;
   let captures = [];
   let filterKind = 'all';
-  let hlsError = null;
-  let recorder = null;
-  let recorderStream = null;
-  let recordingId = null;
-  let recordingStartedAt = 0;
-  let recordingClock = null;
-  let recordingWriteQueue = Promise.resolve();
-  let recordingFailure = null;
+  let recordingController;
+  let playbackController;
   let toastTimer = null;
 
-  const source = () => channels[activeChannel].sources[sourceIndex];
+  const source = () => channels[activeChannel]?.sources[playbackController?.getSourceIndex() || 0];
   const safeChannelId = () => activeChannel.toUpperCase();
 
   function showToast(message, error = false) {
@@ -42,6 +32,93 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
   }
+
+  recordingController = createRecordingController({
+    bridge: window.northSignal,
+    getVideo: () => video,
+    getFilename: () => `${safeChannelId()}-${filenameTime()}.webm`,
+    getChannel: () => channels[activeChannel]?.short || activeChannel.toUpperCase(),
+    getMediaRecorder: () => window.MediaRecorder,
+    onState: state => {
+      if (state === 'starting') {
+        recordButtonPending('準備錄影…', '正在準備錄影');
+      } else if (state === 'recording') {
+        recordButtonState(true);
+        updateStatus('正在錄影', 'recording');
+      } else if (state === 'finalizing') {
+        recordButtonPending('正在存檔…', '正在完成錄影');
+      } else if (state === 'idle') {
+        recordButtonState(false);
+        updateStatus(video.paused ? '已暫停' : '訊號已連線', video.paused ? 'idle' : 'online');
+      }
+    },
+    onNotice: async (type, payload) => {
+      if (type === 'not-ready') showToast('請先開始播放並等待畫面載入，再開始錄影。', true);
+      else if (type === 'unsupported') showToast('目前播放器引擎不支援錄製媒體。', true);
+      else if (type === 'start-error') {
+        console.error(payload);
+        showToast('無法啟動錄影，請確認目的資料夾可寫入。', true);
+      } else if (type === 'started') showToast('錄影已開始。按下停止錄影即可完成存檔。');
+      else if (type === 'write-error') {
+        console.error(payload);
+        showToast('錄影寫入失敗，正在安全結束錄影。', true);
+      } else if (type === 'stop-error') {
+        console.error(payload);
+        showToast('錄影無法正常停止，請稍後再試。', true);
+      } else if (type === 'incomplete') showToast('錄影未能完整寫入，已取消不完整檔案。', true);
+      else if (type === 'saved') {
+        await refreshCaptures();
+        showToast(`錄影已儲存：${payload.filename}`);
+      } else if (type === 'finish-error') {
+        console.error(payload);
+        showToast(`錄影存檔失敗：${payload.message}`, true);
+      }
+    },
+    onElapsed: elapsed => {
+      $('#playbackHint').textContent = `錄影中 ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+    }
+  });
+
+  playbackController = createPlaybackController({
+    bridge: window.northSignal,
+    video,
+    getHlsEngine: () => window.Hls,
+    getSources: () => channels[activeChannel]?.sources || [],
+    isAutoFailover: () => $('#autoFailover').checked,
+    onReset: () => {
+      videoStage.classList.remove('has-video');
+      $('#standby').hidden = false;
+      playerError.classList.remove('show');
+      $('#buffering').classList.remove('show');
+      setPlayButton(false);
+    },
+    onConnecting: selected => {
+      updateStatus('正在連線', 'connecting');
+      $('#playbackHint').textContent = `正在連線：${selected.label}`;
+      $('#meterHint').textContent = '連線';
+      $('#meterFill').style.width = '8%';
+      $('#meterValue').textContent = '…';
+      playerError.classList.remove('show');
+    },
+    onReady: selected => {
+      updateStatus('訊號已連線', 'online');
+      $('#playbackHint').textContent = `播放來源：${selected.label}`;
+    },
+    onFallback: ({ count, total }) => {
+      renderSourceList();
+      showToast(`來源無回應，正在嘗試備援 ${count}/${total}`);
+    },
+    onError: reason => {
+      updateStatus('來源無法連線', 'idle');
+      $('#playbackHint').textContent = '無法接收訊號';
+      showPlayerError('無法載入此訊號', `${reason}。可切換其他來源，或在訊號恢復後重試。`);
+    },
+    onUnsupported: () => {
+      showPlayerError('此播放器無法解讀 HLS', '請檢查 hls.js 是否已載入，然後重新啟動程式。');
+      updateStatus('不支援 HLS', 'idle');
+    },
+    onPlayRejected: () => showToast('瀏覽器未允許播放，請再按一次播放。', true)
+  });
 
   function updateStatus(message, mode = 'idle') {
     const active = channels[activeChannel];
@@ -99,7 +176,7 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
 
   function renderSourceList() {
     const sources = channels[activeChannel].sources;
-    sourceIndex = Math.max(0, Math.min(sourceIndex, sources.length - 1));
+    const sourceIndex = playbackController.getSourceIndex();
     sourceList.replaceChildren();
     sources.forEach((item, index) => {
       const label = document.createElement('label');
@@ -127,26 +204,6 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     $('#stageSource').textContent = sources[sourceIndex].label;
   }
 
-  function stopHls() {
-    if (hls) {
-      try { hls.destroy(); } catch (error) { console.warn(error); }
-      hls = null;
-    }
-    if (activeStreamSession) {
-      const sessionId = activeStreamSession;
-      activeStreamSession = null;
-      window.northSignal.closeStream(sessionId).catch(error => console.warn('Unable to close stream proxy session.', error));
-    }
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
-    videoStage.classList.remove('has-video');
-    $('#standby').hidden = false;
-    playerError.classList.remove('show');
-    $('#buffering').classList.remove('show');
-    setPlayButton(false);
-  }
-
   function setPlayButton(playing) {
     const button = $('#playButton');
     button.setAttribute('aria-label', playing ? '暫停' : '播放');
@@ -166,123 +223,40 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     catch (error) { console.error(error); showToast('無法調整視窗大小。', true); }
   }
 
-  async function loadSource(token = ++attemptToken, autoplay = true) {
-    const selected = source();
-    if (!selected) return;
-    stopHls();
-    const currentToken = token;
-    updateStatus('正在連線', 'connecting');
-    $('#playbackHint').textContent = `正在連線：${selected.label}`;
-    $('#meterHint').textContent = '連線';
-    $('#meterFill').style.width = '8%';
-    $('#meterValue').textContent = '…';
-    playerError.classList.remove('show');
-    hlsError = null;
-
-    let proxySession;
-    try {
-      proxySession = await window.northSignal.openStream(selected.url);
-      if (currentToken !== attemptToken) {
-        await window.northSignal.closeStream(proxySession.id);
-        return;
-      }
-      activeStreamSession = proxySession.id;
-    } catch (error) {
-      if (currentToken === attemptToken) handleStreamError(error.message || '本機串流代理無法啟動', currentToken);
-      return;
-    }
-
-    const onReady = () => {
-      if (currentToken !== attemptToken) return;
-      updateStatus('訊號已連線', 'online');
-      $('#playbackHint').textContent = `播放來源：${selected.label}`;
-      if (autoplay) video.play().catch(() => showToast('瀏覽器未允許播放，請再按一次播放。', true));
-    };
-
-    const HlsEngine = window.Hls;
-    if (HlsEngine && HlsEngine.isSupported()) {
-      hls = new HlsEngine({ enableWorker: true, lowLatencyMode: true, backBufferLength: 45, maxLiveSyncPlaybackRate: 1.15 });
-      hls.loadSource(proxySession.url);
-      hls.attachMedia(video);
-      hls.on(HlsEngine.Events.MANIFEST_PARSED, onReady);
-      hls.on(HlsEngine.Events.ERROR, (_event, data) => {
-        if (currentToken !== attemptToken || !data.fatal) return;
-        const reason = data.type === HlsEngine.ErrorTypes.NETWORK_ERROR ? '來源沒有回應或網路受限' : '串流格式或媒體錯誤';
-        handleStreamError(reason, currentToken);
-      });
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.crossOrigin = 'anonymous';
-      video.src = proxySession.url;
-      video.addEventListener('loadedmetadata', onReady, { once: true });
-      video.addEventListener('error', () => { if (currentToken === attemptToken) handleStreamError('瀏覽器無法讀取此串流', currentToken); }, { once: true });
-      video.load();
-    } else {
-      showPlayerError('此播放器無法解讀 HLS', '請檢查 hls.js 是否已載入，然後重新啟動程式。');
-      updateStatus('不支援 HLS', 'idle');
-    }
-  }
-
-  function handleStreamError(reason, token) {
-    if (token !== attemptToken) return;
-    const list = channels[activeChannel].sources;
-    const canAdvance = $('#autoFailover').checked && fallbackCount < list.length - 1;
-    if (canAdvance) {
-      fallbackCount += 1;
-      sourceIndex = (sourceIndex + 1) % list.length;
-      renderSourceList();
-      showToast(`來源無回應，正在嘗試備援 ${fallbackCount}/${list.length - 1}`);
-      loadSource(++attemptToken, true);
-      return;
-    }
-    hlsError = reason;
-    updateStatus('來源無法連線', 'idle');
-    $('#playbackHint').textContent = '無法接收訊號';
-    showPlayerError('無法載入此訊號', `${reason}。可切換其他來源，或在訊號恢復後重試。`);
-  }
-
   function showPlayerError(title, message) {
     $('#playerErrorTitle').textContent = title;
     $('#playerErrorMessage').textContent = message;
     playerError.classList.add('show');
   }
 
-  async function startPlayback() {
-    fallbackCount = 0;
-    hasStarted = true;
-    if (hls || video.currentSrc) {
-      try { await video.play(); return; } catch { /* Retry source setup below. */ }
-    }
-    loadSource(++attemptToken, true);
-  }
+  function startPlayback() { return playbackController.start(); }
 
   function selectChannel(channelId) {
-    if (!channels[channelId] || recorder?.state === 'recording') {
-      if (recorder?.state === 'recording') showToast('請先停止錄影，再切換頻道。', true);
+    if (!channels[channelId] || recordingController.isBusy() || recordingController.isRecording()) {
+      if (recordingController.isBusy() || recordingController.isRecording()) showToast('請先停止或完成錄影，再切換頻道。', true);
       return;
     }
     activeChannel = channelId;
-    sourceIndex = 0;
-    fallbackCount = 0;
+    playbackController.resetForChannel();
     window.northSignal.setLastChannel(channelId).catch(error => {
       console.error(error);
       showToast('無法儲存上次使用的頻道。', true);
     });
     renderChannelSelector();
     renderChannel();
-    if (hasStarted) loadSource(++attemptToken, true);
+    if (playbackController.hasStarted()) playbackController.loadSource(true);
     else updateStatus('待命中', 'idle');
   }
 
   function selectSource(index) {
-    if (recorder?.state === 'recording') {
+    if (recordingController.isBusy() || recordingController.isRecording()) {
       renderSourceList();
       showToast('請先停止錄影，再切換串流來源。', true);
       return;
     }
-    sourceIndex = index;
-    fallbackCount = 0;
+    playbackController.setSourceIndex(index);
     renderSourceList();
-    if (hasStarted) loadSource(++attemptToken, true);
+    if (playbackController.hasStarted()) playbackController.loadSource(true);
   }
 
   async function takeScreenshot() {
@@ -310,119 +284,30 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     }
   }
 
-  function mediaCaptureStream() {
-    if (typeof video.captureStream === 'function') return video.captureStream();
-    if (typeof video.mozCaptureStream === 'function') return video.mozCaptureStream();
-    return null;
-  }
-
-  async function startRecording() {
-    if (video.paused || !video.videoWidth) {
-      showToast('請先開始播放並等待畫面載入，再開始錄影。', true);
-      return;
-    }
-    const stream = mediaCaptureStream();
-    if (!stream || !window.MediaRecorder) {
-      showToast('目前播放器引擎不支援錄製媒體。', true);
-      return;
-    }
-    let session;
-    try {
-      session = await window.northSignal.startRecording({
-        filename: `${safeChannelId()}-${filenameTime()}.webm`,
-        channel: channels[activeChannel].short
-      });
-      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
-      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      recorder = mediaRecorder;
-      recorderStream = stream;
-      recordingId = session.id;
-      recordingFailure = null;
-      recordingWriteQueue = Promise.resolve();
-
-      mediaRecorder.ondataavailable = event => {
-        if (!event.data?.size || recordingFailure) return;
-        const id = session.id;
-        recordingWriteQueue = recordingWriteQueue.then(async () => {
-          if (recordingFailure) return;
-          await window.northSignal.writeRecordingChunk({ id, data: await event.data.arrayBuffer() });
-        }).catch(error => {
-          recordingFailure = error;
-          console.error(error);
-          showToast('錄影寫入失敗，正在安全結束錄影。', true);
-          if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-        });
-      };
-
-      mediaRecorder.onerror = () => {
-        recordingFailure = new Error('MediaRecorder error');
-        if (mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-      };
-
-      mediaRecorder.onstop = async () => {
-        try {
-          await recordingWriteQueue;
-          if (recordingFailure) {
-            await window.northSignal.abortRecording(session.id);
-            showToast('錄影未能完整寫入，已取消不完整檔案。', true);
-          } else {
-            const item = await window.northSignal.finishRecording(session.id);
-            await refreshCaptures();
-            showToast(`錄影已儲存：${item.filename}`);
-          }
-        } catch (error) {
-          console.error(error);
-          await window.northSignal.abortRecording(session.id).catch(() => {});
-          showToast(`錄影存檔失敗：${error.message}`, true);
-        } finally {
-          clearInterval(recordingClock);
-          stream.getTracks().forEach(track => track.stop());
-          recorder = null;
-          recorderStream = null;
-          recordingId = null;
-          recordingFailure = null;
-          recordButtonState(false);
-          updateStatus(video.paused ? '已暫停' : '訊號已連線', video.paused ? 'idle' : 'online');
-        }
-      };
-
-      recordingStartedAt = Date.now();
-      mediaRecorder.start(1000);
-      recordButtonState(true);
-      updateStatus('正在錄影', 'recording');
-      clearInterval(recordingClock);
-      recordingClock = setInterval(updateRecordingClock, 500);
-      showToast('錄影已開始。按下停止錄影即可完成存檔。');
-    } catch (error) {
-      console.error(error);
-      stream.getTracks().forEach(track => track.stop());
-      if (session?.id) await window.northSignal.abortRecording(session.id).catch(() => {});
-      showToast('無法啟動錄影，請確認目的資料夾可寫入。', true);
-    }
-  }
-
   function recordButtonState(active) {
     const button = $('#recordButton');
     button.classList.toggle('recording', active);
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
     button.setAttribute('aria-label', active ? '停止錄影' : '開始錄影');
+    button.title = active ? '停止錄影（R）' : '錄影（R）';
     $('#recordButtonText').textContent = active ? '停止錄影' : '開始錄影';
     $('.record-core', button).style.borderRadius = active ? '2px' : '50%';
-    $('.record-core', button).style.width = active ? '8px' : '8px';
-    $('.record-core', button).style.height = active ? '8px' : '8px';
   }
 
-  function updateRecordingClock() {
-    const elapsed = Math.floor((Date.now() - recordingStartedAt) / 1000);
-    $('#playbackHint').textContent = `錄影中 ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
-  }
-
-  function stopRecording() {
-    if (recorder && recorder.state !== 'inactive') recorder.stop();
+  function recordButtonPending(label, accessibleLabel) {
+    const button = $('#recordButton');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-label', accessibleLabel);
+    button.title = accessibleLabel;
+    button.classList.remove('recording');
+    $('#recordButtonText').textContent = label;
   }
 
   function setView(name) {
     if (!$('#view-' + name)) return;
-    if (recorder?.state === 'recording' && name !== 'live') {
+    if ((recordingController.isBusy() || recordingController.isRecording()) && name !== 'live') {
       showToast('先停止錄影，再離開即時收看。', true);
       return;
     }
@@ -476,7 +361,7 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
   }
 
   async function chooseDirectory(kind) {
-    if (recorder?.state === 'recording') {
+    if (recordingController.isBusy() || recordingController.isRecording()) {
       showToast('請先停止錄影，再更改錄影資料夾。', true);
       return;
     }
@@ -501,7 +386,7 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
   async function toggleFailover(value) {
     try {
       const saved = await window.northSignal.setAutoFailover(value);
-      settings.autoFailover = saved;
+      if (settings) settings.autoFailover = saved;
       $('#autoFailover').checked = saved;
       $('#settingsFailover').checked = saved;
     } catch (error) {
@@ -513,7 +398,7 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
   function updateClock() {
     const now = new Date();
     $('#clock').textContent = formatTime(now);
-    $('#dateText').textContent = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(now);
+    $('#dateText').textContent = new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' }).format(now);
   }
 
   function attachEvents() {
@@ -532,12 +417,12 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     });
     $('#startButton').addEventListener('click', startPlayback);
     $('#playButton').addEventListener('click', () => video.paused ? startPlayback() : video.pause());
-    $('#retryButton').addEventListener('click', () => { fallbackCount = 0; loadSource(++attemptToken, true); });
-    $('#reloadSource').addEventListener('click', () => { fallbackCount = 0; loadSource(++attemptToken, true); });
+    $('#retryButton').addEventListener('click', () => playbackController.retry());
+    $('#reloadSource').addEventListener('click', () => playbackController.retry());
     $('#autoFailover').addEventListener('change', event => toggleFailover(event.target.checked));
     $('#settingsFailover').addEventListener('change', event => toggleFailover(event.target.checked));
     $('#screenshotButton').addEventListener('click', takeScreenshot);
-    $('#recordButton').addEventListener('click', () => recorder?.state === 'recording' ? stopRecording() : startRecording());
+    $('#recordButton').addEventListener('click', () => recordingController.toggle());
     $('#previousChannel').addEventListener('click', () => moveChannel(-1));
     $('#nextChannel').addEventListener('click', () => moveChannel(1));
     $('#volume').addEventListener('input', event => { video.volume = Number(event.target.value); });
@@ -577,7 +462,7 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
       playerError.classList.remove('show');
       setPlayButton(true);
       $('#playbackHint').textContent = `播放來源：${source().label}`;
-      if (recorder?.state !== 'recording') updateStatus('訊號已連線', 'online');
+      if (!recordingController.isBusy() && !recordingController.isRecording()) updateStatus('訊號已連線', 'online');
       updateBufferMeter();
     });
     video.addEventListener('loadeddata', () => {
@@ -586,15 +471,15 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
     });
     video.addEventListener('pause', () => {
       setPlayButton(false);
-      if (recorder?.state !== 'recording') {
+      if (!recordingController.isBusy() && !recordingController.isRecording()) {
         updateStatus('已暫停', 'idle');
         $('#playbackHint').textContent = '已暫停';
       }
     });
     video.addEventListener('waiting', () => {
-      if (hasStarted) {
+      if (playbackController.hasStarted()) {
         $('#buffering').classList.add('show');
-        if (recorder?.state !== 'recording') updateStatus('緩衝中', 'connecting');
+        if (!recordingController.isBusy() && !recordingController.isRecording()) updateStatus('緩衝中', 'connecting');
       }
     });
     video.addEventListener('canplay', () => $('#buffering').classList.remove('show'));
@@ -610,13 +495,13 @@ import { renderCaptureLibrary } from './modules/capture-library.mjs';
       } else if (event.key.toLowerCase() === 's' && !$('#view-live').hidden) {
         takeScreenshot();
       } else if (event.key.toLowerCase() === 'r' && !$('#view-live').hidden) {
-        recorder?.state === 'recording' ? stopRecording() : startRecording();
+        recordingController.toggle();
       }
     });
   }
 
   function moveChannel(delta) {
-    if (recorder?.state === 'recording') {
+    if (recordingController.isBusy() || recordingController.isRecording()) {
       showToast('錄影期間無法切換頻道。', true);
       return;
     }

@@ -1,6 +1,6 @@
 export function formatTime(date) {
   return new Intl.DateTimeFormat('zh-TW', {
-    timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
   }).format(date);
 }
 

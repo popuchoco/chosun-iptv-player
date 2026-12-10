@@ -69,7 +69,7 @@ export function renderCaptureLibrary({ captures, filterKind }) {
     const actions = document.createElement('div');
     actions.className = 'capture-card-actions';
     actions.append(
-      actionButton('open', 'icon-photo', item.kind === 'recording' ? '播放錄影' : '開啟圖片'),
+      actionButton('open', item.kind === 'recording' ? 'icon-play' : 'icon-photo', item.kind === 'recording' ? '播放錄影' : '開啟圖片'),
       actionButton('reveal', 'icon-open', '顯示位置')
     );
     body.append(title, meta, actions);

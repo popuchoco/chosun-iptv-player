@@ -113,6 +113,7 @@ body { background-image: linear-gradient(135deg, rgba(200,157,70,.025), transpar
 .transport-action:hover { color: #ffe49a; background: #302719; }
 .record-action { border: 1px solid #a14d39; border-radius: 2px 8px 2px 8px; color: #ffb9aa; background: #2a1713; }
 .record-action:hover { border-color: #e26753; background: #3a1b15; }
+.record-action:disabled { opacity: .82; cursor: progress; }
 .record-action.recording { border-color: #f05544; color: #fff0dc; background: #b32d24; }
 .record-core { border-radius: 0; background: #ec5140; }
 .monitor-footer { color: #a99877; }

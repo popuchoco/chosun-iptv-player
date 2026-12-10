@@ -19,6 +19,7 @@ test('serves app assets with MIME, CSP and HEAD support while rejecting traversa
   assert.match(index.headers.get('content-security-policy'), /object-src 'none'/);
   assert.equal(await index.text(), '<h1>app</h1>');
   assert.equal(CONTENT_SECURITY_POLICY.includes("script-src 'self'"), true);
+  assert.equal(CONTENT_SECURITY_POLICY.includes('https:'), false);
   const css = await handler(new Request('northsignal://app/nested/main.css', { method: 'HEAD' }));
   assert.equal(css.headers.get('content-type'), 'text/css; charset=utf-8');
   assert.equal(await css.text(), '');
@@ -26,6 +27,11 @@ test('serves app assets with MIME, CSP and HEAD support while rejecting traversa
   assert.equal(module.headers.get('content-type'), 'text/javascript; charset=utf-8');
   assert.equal((await handler(new Request('northsignal://other/index.html'))).status, 404);
   assert.equal((await handler(new Request('northsignal://app/%2e%2e%2fsecret'))).status, 403);
+});
+
+test('keeps the protocol response header as the sole CSP source', async () => {
+  const index = await fs.readFile(path.resolve(__dirname, '../renderer/index.html'), 'utf8');
+  assert.doesNotMatch(index, /http-equiv=["']Content-Security-Policy/i);
 });
 
 test('dispatches only the local stream route to the proxy handler', async () => {
