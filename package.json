@@ -1,12 +1,13 @@
 {
   "name": "north-signal-player",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "朝鮮 IPTV 桌面播放器",
   "productName": "北方訊號",
   "main": "main.cjs",
   "license": "UNLICENSED",
   "scripts": {
     "copy:vendor": "node scripts/copy-vendor.cjs",
+    "test": "node --test",
     "start": "npm run copy:vendor && electron .",
     "build:portable": "npm run copy:vendor && electron-builder --win portable --x64",
     "build:dir": "npm run copy:vendor && electron-builder --dir --win --x64"
@@ -28,13 +29,16 @@
     "files": [
       "main.cjs",
       "preload.cjs",
+      "stream-proxy.cjs",
       "renderer/**/*",
       "assets/**/*",
       "package.json",
       "THIRD_PARTY_NOTICES.md"
     ],
     "win": {
-      "target": ["portable"],
+      "target": [
+        "portable"
+      ],
       "icon": "assets/northsignal.ico",
       "artifactName": "North-Signal-${version}-${arch}.${ext}"
     },

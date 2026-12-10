@@ -9,6 +9,7 @@
 ```powershell
 cd "C:\Users\Hsin\Documents\Codex\2026-12-10\new-chat\outputs\kctv-control-room"
 npm install
+npm test
 npm start
 ```
 
@@ -29,19 +30,21 @@ Windows x64 免安裝執行檔會輸出到 `release`。Electron runtime、介面
 - 一鍵 PNG 截圖、WebM 錄影；錄影資料以分段方式直接寫入磁碟，不需把整段長影片留在記憶體。
 - 本機擷取檔案庫可搜尋、篩選，並用系統預設程式開啟或在檔案總管顯示。
 - 快捷鍵：`Space` 播放／暫停、`S` 截圖、`R` 開始／停止錄影。
+- Electron 主程序提供受限的同源 HLS 代理，會重寫清單中的子清單、字幕、金鑰及片段網址，讓 renderer 不直接跨來源抓取串流。
 
 ## 來源與播放限制
 
 - [KCTV issue #28116](https://github.com/iptv-org/iptv/issues/28116)；該紀錄的主串流網域為 `tv.intchoson.com`，與你提供的 `stream.intchoson.com` 不同。
 - [龍南山頻道資料](https://iptv-org.github.io/channels/kp/RyongnamsanTelevision)。
 - [萬壽山 issue #59417](https://github.com/iptv-org/iptv/issues/59417)。
-- HLS 由 hls.js 播放；所有清單及片段仍須由串流伺服器允許跨來源 GET。來源停播、CORS 或格式不相容時，播放器會回報錯誤並嘗試下一個備援來源。
+- HLS 由 hls.js 播放；受限代理僅接受內建來源清單中的 HTTPS 串流，遠端請求在 Electron 主程序中發出，不依賴串流伺服器提供 CORS 標頭。來源停播、網路不可達、串流格式不相容或清單參照其他未允許主機時，播放器仍會回報錯誤並嘗試下一個備援來源。
 
 ## 專案結構
 
 - `main.cjs`：Electron 主程序、原生資料夾對話框、本機檔案寫入及安全 IPC。
+- `stream-proxy.cjs`：HTTPS HLS 代理、播放清單 URI 重寫、來源主機／路徑白名單。
 - `preload.cjs`：透過 context bridge 僅暴露必要的檔案操作 API。
 - `renderer/`：多視圖 web app、播放與擷取 UI、樣式及本機 HLS 播放器。
 - `DESIGN.md`：跨 Live／擷取庫／設定畫面的設計規格。
 
-主程序以 `northsignal://app` 私有安全 protocol 提供本機 app 資產；renderer 使用 `contextIsolation`、sandbox、停用 Node integration 與 restrictive CSP。播放器使用遠端串流資料，但不載入遠端程式碼。
+主程序以 `northsignal://app` 私有安全 protocol 提供本機 app 資產及同源 HLS 代理；代理只轉送明確列出的 HTTPS 播放來源及其同目錄資源，renderer 使用 `contextIsolation`、sandbox、停用 Node integration 與 restrictive CSP。播放器使用遠端串流資料，但不載入遠端程式碼。

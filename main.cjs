@@ -4,9 +4,19 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
+const { createStreamProxy } = require('./stream-proxy.cjs');
 
 const APP_SCHEME = 'northsignal';
 const APP_ORIGIN = `${APP_SCHEME}://app`;
+const STREAM_SOURCE_URLS = [
+  'https://stream.intchoson.com/kctv/index.m3u8',
+  'https://stream.intchoson.com/kctv/main_stream.m3u8',
+  'https://live.koryocdn.org/kctv/index.m3u8',
+  'https://tv.intchoson.com/kctv/main_stream.m3u8',
+  'https://live.koryocdn.org/ryongnamsan/index.m3u8',
+  'https://live.koryocdn.org/mansudae/index.m3u8'
+];
+const streamProxy = createStreamProxy({ appOrigin: APP_ORIGIN, allowedSources: STREAM_SOURCE_URLS });
 const assetRoot = path.join(__dirname, 'renderer');
 const openRecordings = new Map();
 let mainWindow;
@@ -115,6 +125,9 @@ function contentType(filePath) {
 
 async function serveApp(request) {
   const url = new URL(request.url);
+  if (url.host === 'app' && url.pathname.startsWith('/__stream/')) {
+    return streamProxy.handle(request, url);
+  }
   if (url.host !== 'app' || !['GET', 'HEAD'].includes(request.method)) {
     return new Response('Not found', { status: 404 });
   }
@@ -151,6 +164,16 @@ function isAllowedCapturePath(filePath) {
 }
 
 function setupIpc() {
+  ipcMain.handle('stream:open', (event, sourceUrl) => {
+    guardIpc(event);
+    return streamProxy.open(sourceUrl);
+  });
+
+  ipcMain.handle('stream:close', (event, sessionId) => {
+    guardIpc(event);
+    return streamProxy.close(sessionId);
+  });
+
   ipcMain.handle('settings:get', async event => {
     guardIpc(event);
     return { ...settings };

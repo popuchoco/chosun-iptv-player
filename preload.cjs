@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('northSignal', Object.freeze({
+  openStream: sourceUrl => ipcRenderer.invoke('stream:open', String(sourceUrl)),
+  closeStream: sessionId => ipcRenderer.invoke('stream:close', String(sessionId)),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setAutoFailover: value => ipcRenderer.invoke('settings:set-auto-failover', Boolean(value)),
   chooseDirectory: kind => ipcRenderer.invoke('settings:choose-directory', kind),

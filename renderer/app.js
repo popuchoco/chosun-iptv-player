@@ -29,6 +29,7 @@
   let activeChannel = 'kctv';
   let sourceIndex = 0;
   let hls = null;
+  let activeStreamSession = null;
   let attemptToken = 0;
   let fallbackCount = 0;
   let hasStarted = false;
@@ -142,6 +143,11 @@
       try { hls.destroy(); } catch (error) { console.warn(error); }
       hls = null;
     }
+    if (activeStreamSession) {
+      const sessionId = activeStreamSession;
+      activeStreamSession = null;
+      window.northSignal.closeStream(sessionId).catch(error => console.warn('Unable to close stream proxy session.', error));
+    }
     video.pause();
     video.removeAttribute('src');
     video.load();
@@ -158,7 +164,7 @@
     button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${playing ? 'pause' : 'play'}"/></svg>`;
   }
 
-  function loadSource(token = ++attemptToken, autoplay = true) {
+  async function loadSource(token = ++attemptToken, autoplay = true) {
     const selected = source();
     if (!selected) return;
     stopHls();
@@ -171,6 +177,19 @@
     playerError.classList.remove('show');
     hlsError = null;
 
+    let proxySession;
+    try {
+      proxySession = await window.northSignal.openStream(selected.url);
+      if (currentToken !== attemptToken) {
+        await window.northSignal.closeStream(proxySession.id);
+        return;
+      }
+      activeStreamSession = proxySession.id;
+    } catch (error) {
+      if (currentToken === attemptToken) handleStreamError(error.message || '本機串流代理無法啟動', currentToken);
+      return;
+    }
+
     const onReady = () => {
       if (currentToken !== attemptToken) return;
       updateStatus('訊號已連線', 'online');
@@ -180,7 +199,7 @@
 
     if (window.Hls && Hls.isSupported()) {
       hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 45, maxLiveSyncPlaybackRate: 1.15 });
-      hls.loadSource(selected.url);
+      hls.loadSource(proxySession.url);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, onReady);
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -190,7 +209,7 @@
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.crossOrigin = 'anonymous';
-      video.src = selected.url;
+      video.src = proxySession.url;
       video.addEventListener('loadedmetadata', onReady, { once: true });
       video.addEventListener('error', () => { if (currentToken === attemptToken) handleStreamError('瀏覽器無法讀取此串流', currentToken); }, { once: true });
       video.load();
