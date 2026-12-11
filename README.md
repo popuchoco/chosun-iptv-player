@@ -120,7 +120,7 @@ git tag -a v0.4.4 -m "North Signal 0.4.4"
 git push origin main --follow-tags
 ```
 
-工作流程會確認標籤版本與 `package.json` 一致；不一致時停止發行。建立 Release 使用工作流程專屬的 `GITHUB_TOKEN`，不需要另設個人存取權杖。若要提供 macOS 簽章／公證安裝檔，仍需設定 Apple Developer 憑證與 notarization secrets。
+工作流程會確認標籤版本與 `package.json` 一致；不一致時停止發行。若要手動重跑，前往 GitHub Actions 的 **Build and publish release**，以 `main` 執行並輸入既有標籤（例如 `v0.4.3`）；工作流程會更新該 Release 的套件與說明。建立 Release 使用工作流程專屬的 `GITHUB_TOKEN`，不需要另設個人存取權杖。若要提供 macOS 簽章／公證安裝檔，仍需設定 Apple Developer 憑證與 notarization secrets。
 
 ## 儲存位置與設定
 

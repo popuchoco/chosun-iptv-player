@@ -4,12 +4,18 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing version tag to build and publish (for example, v0.4.3)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -38,6 +44,8 @@ jobs:
     steps:
       - name: Check out tagged source
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -49,7 +57,9 @@ jobs:
         run: npm ci
 
       - name: Verify tag matches package version
-        run: node -e "const expected = process.env.GITHUB_REF_NAME.replace(/^v/, ''); const actual = require('./package.json').version; if (expected !== actual) { console.error('Tag ' + expected + ' does not match package version ' + actual); process.exit(1); }"
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: node -e "const expected = process.env.RELEASE_TAG.replace(/^v/, ''); const actual = require('./package.json').version; if (expected !== actual) { console.error('Tag ' + expected + ' does not match package version ' + actual); process.exit(1); }"
 
       - name: Check source and channel catalog
         run: npm run check
@@ -106,7 +116,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
@@ -126,15 +136,22 @@ jobs:
             printf '### 檔案驗證\n下載 `SHA256SUMS.txt`，可用 SHA-256 檢查安裝檔完整性。\n\n授權：MPL-2.0。\n'
           } > release-notes.md
 
-      - name: Publish release and attach packages
+      - name: Publish or update release and attach packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$RELEASE_TAG" release-assets/* \
-            --verify-tag \
-            --title "北方訊號 ${RELEASE_TAG#v}" \
-            --notes-file release-notes.md
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+            gh release edit "$RELEASE_TAG" \
+              --title "北方訊號 ${RELEASE_TAG#v}" \
+              --notes-file release-notes.md
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --verify-tag \
+              --title "北方訊號 ${RELEASE_TAG#v}" \
+              --notes-file release-notes.md
+          fi
