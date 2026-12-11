@@ -6,7 +6,7 @@
 
 介面以黑色搪瓷、黃銅刻度與訊號紅為主。訊號星徽以同一份透明 SVG 用於側欄、整合式標題列與待機畫面，維持產品識別一致。
 
-> **目前版本：** `0.4.2`　|　**建置目標：** Windows x64 portable　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
+> **目前版本：** `0.4.3`　|　**發行版本：** Windows x64 portable、macOS Intel／Apple Silicon　|　**GitHub：** [popuchoco/chosun-iptv-player](https://github.com/popuchoco/chosun-iptv-player)
 
 ## 目錄
 
@@ -14,7 +14,8 @@
 - [預設頻道與來源](#預設頻道與來源)
 - [快捷鍵](#快捷鍵)
 - [開發環境](#開發環境)
-- [建置 Windows 版本](#建置-windows-版本)
+- [建置 Windows 與 macOS 版本](#建置-windows-與-macos-版本)
+- [自動發行](#自動發行)
 - [儲存位置與設定](#儲存位置與設定)
 - [播放與擷取原理](#播放與擷取原理)
 - [安全性設計](#安全性設計)
@@ -65,7 +66,7 @@ KCTV 第四個來源取自 iptv-org 紀錄；其主機與前三個來源不同�
 
 ## 開發環境
 
-目前正式建置與測試目標為 Windows x64。開發環境需安裝 Node.js 與 npm。
+開發環境需安裝 Node.js 22 與 npm。GitHub Actions 會在標記版本時測試並建置 Windows x64，以及 macOS Intel 和 Apple Silicon 版本。
 
 ```powershell
 git clone https://github.com/popuchoco/chosun-iptv-player.git
@@ -78,7 +79,7 @@ npm start
 
 `npm start` 會先將本機相依的 hls.js 複製到 `renderer/vendor/`，再啟動 Electron。播放直播需要網路；介面與 HLS 播放程式本身不會從遠端載入執行碼。
 
-## 建置 Windows 版本
+## 建置 Windows 與 macOS 版本
 
 ### 免安裝版
 
@@ -86,7 +87,18 @@ npm start
 npm run build:portable
 ```
 
-產物位於 `release/North-Signal-0.4.2-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
+產物位於 `release/North-Signal-0.4.3-x64-portable.exe`。Electron runtime、介面、hls.js 與 production dependencies 會一併封裝，使用者執行 portable 版本不需要另外安裝 Node.js。
+
+### macOS DMG 與 ZIP
+
+在 macOS 開發主機執行：
+
+```sh
+npm run build:mac -- --x64    # Intel
+npm run build:mac -- --arm64  # Apple Silicon
+```
+
+產物為 `release/North-Signal-0.4.3-{x64|arm64}.{dmg|zip}`。GitHub Actions 分別在 Intel 與 Apple Silicon runner 原生建置。macOS 套件目前未使用 Apple Developer ID 簽署或公證，首次開啟時 macOS 可能要求使用者確認允許開啟。
 
 ### 未封裝目錄（開發／檢查用）
 
@@ -95,6 +107,20 @@ npm run build:dir
 ```
 
 未封裝程式輸出至 `release/win-unpacked/`。首次建置需要 npm registry 與 Electron runtime 下載服務可連線。專案未設定程式碼簽章憑證，portable 執行檔不含數位簽章。
+
+## 自動發行
+
+每次發行時先更新 `package.json` 與 lockfile 的版本，並在相同 commit 建立 `vX.Y.Z` 標籤。標籤推送到 GitHub 後，`.github/workflows/release.yml` 會執行檢查與測試、建置三種平台組合，最後建立 GitHub Release、附上平台安裝檔及 `SHA256SUMS.txt`，並產生版本說明。
+
+```sh
+npm version 0.4.4 --no-git-tag-version --ignore-scripts
+git add package.json package-lock.json
+git commit -m "Prepare 0.4.4 release"
+git tag -a v0.4.4 -m "North Signal 0.4.4"
+git push origin main --follow-tags
+```
+
+工作流程會確認標籤版本與 `package.json` 一致；不一致時停止發行。建立 Release 使用工作流程專屬的 `GITHUB_TOKEN`，不需要另設個人存取權杖。若要提供 macOS 簽章／公證安裝檔，仍需設定 Apple Developer 憑證與 notarization secrets。
 
 ## 儲存位置與設定
 
