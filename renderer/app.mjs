@@ -470,7 +470,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
       playerError.classList.remove('show');
       setPlayButton(true);
       $('#playbackHint').textContent = `播放來源：${source().label}`;
-      if (!recordingController.isBusy() && !recordingController.isRecording()) updateStatus('訊號已連線', 'online');
+      if (!recordingController.isPlaybackChangeBlocked()) updateStatus('訊號已連線', 'online');
       updateBufferMeter();
     });
     video.addEventListener('loadeddata', () => {
@@ -479,7 +479,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
     });
     video.addEventListener('pause', () => {
       setPlayButton(false);
-      if (!recordingController.isBusy() && !recordingController.isRecording()) {
+      if (!recordingController.isPlaybackChangeBlocked()) {
         updateStatus('已暫停', 'idle');
         $('#playbackHint').textContent = '已暫停';
       }
@@ -487,7 +487,7 @@ import { createPlaybackController } from './modules/playback-controller.mjs';
     video.addEventListener('waiting', () => {
       if (playbackController.hasStarted()) {
         $('#buffering').classList.add('show');
-        if (!recordingController.isBusy() && !recordingController.isRecording()) updateStatus('緩衝中', 'connecting');
+        if (!recordingController.isPlaybackChangeBlocked()) updateStatus('緩衝中', 'connecting');
       }
     });
     video.addEventListener('canplay', () => $('#buffering').classList.remove('show'));
