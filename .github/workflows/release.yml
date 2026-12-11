@@ -1,0 +1,140 @@
+name: Build and publish release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: windows-x64
+            label: Windows x64
+            os: windows-latest
+            platform: windows
+            arch: x64
+          - id: macos-x64
+            label: macOS Intel
+            os: macos-15-intel
+            platform: macos
+            arch: x64
+          - id: macos-arm64
+            label: macOS Apple Silicon
+            os: macos-15
+            platform: macos
+            arch: arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out tagged source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify tag matches package version
+        run: node -e "const expected = process.env.GITHUB_REF_NAME.replace(/^v/, ''); const actual = require('./package.json').version; if (expected !== actual) { console.error('Tag ' + expected + ' does not match package version ' + actual); process.exit(1); }"
+
+      - name: Check source and channel catalog
+        run: npm run check
+
+      - name: Validate channel catalog
+        run: npm run validate:catalog
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Windows x64 portable
+        if: matrix.platform == 'windows'
+        run: npm run build:portable
+
+      - name: Build macOS DMG and ZIP
+        if: matrix.platform == 'macos'
+        run: npm run build:mac -- --${{ matrix.arch }}
+
+      - name: Upload Windows package
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.id }}
+          path: release/North-Signal-*-x64-portable.exe
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload macOS packages
+        if: matrix.platform == 'macos'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.id }}
+          path: |
+            release/North-Signal-*-${{ matrix.arch }}.dmg
+            release/North-Signal-*-${{ matrix.arch }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download platform packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create checksums and release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$(find release-assets -maxdepth 1 -type f -print -quit)"
+          (
+            cd release-assets
+            sha256sum * > SHA256SUMS.txt
+          )
+          generated_notes="$(gh api --method POST "repos/${GH_REPO}/releases/generate-notes" -f tag_name="${RELEASE_TAG}" --jq .body)"
+          version="${RELEASE_TAG#v}"
+          {
+            printf '# 北方訊號 %s\n\n' "$version"
+            printf '「北方訊號」是一款播放朝鮮 IPTV 的桌面播放器。此版本由 GitHub Actions 自動建置，提供 Windows 與 macOS 對應版本。\n\n'
+            printf '### 下載版本\n- Windows x64：portable 執行檔\n- macOS Intel：DMG 安裝映像與 ZIP 封裝\n- macOS Apple Silicon：DMG 安裝映像與 ZIP 封裝\n\n'
+            printf '**macOS 簽章狀態：**目前套件未使用 Apple Developer ID 簽署或公證；首次開啟時，macOS 可能會要求使用者確認允許開啟。\n\n'
+            printf '### 本次變更\n%s\n\n' "$generated_notes"
+            printf '### 檔案驗證\n下載 `SHA256SUMS.txt`，可用 SHA-256 檢查安裝檔完整性。\n\n授權：MPL-2.0。\n'
+          } > release-notes.md
+
+      - name: Publish release and attach packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --verify-tag \
+            --title "北方訊號 ${RELEASE_TAG#v}" \
+            --notes-file release-notes.md
