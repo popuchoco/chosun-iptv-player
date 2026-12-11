@@ -20,9 +20,9 @@
     "validate:catalog": "node src/shared/channel-catalog.cjs",
     "test": "node --test",
     "start": "npm run copy:vendor && electron .",
-    "build:portable": "npm run copy:vendor && electron-builder --win portable --x64",
-    "build:mac": "npm run copy:vendor && electron-builder --mac dmg zip",
-    "build:dir": "npm run copy:vendor && electron-builder --dir --win --x64"
+    "build:portable": "npm run copy:vendor && electron-builder --win portable --x64 --publish never",
+    "build:mac": "npm run copy:vendor && electron-builder --mac dmg zip --publish never",
+    "build:dir": "npm run copy:vendor && electron-builder --dir --win --x64 --publish never"
   },
   "dependencies": {
     "hls.js": "1.7.4"
